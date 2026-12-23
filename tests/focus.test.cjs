@@ -1,0 +1,438 @@
+/* Offline checks for Focus. No Harness, browser or network is started here. */
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const vm = require('node:vm')
+
+const root = path.resolve(__dirname, '..')
+const source = fs.readFileSync(path.join(root, 'client.js'), 'utf8')
+let moduleDefinition
+const sandbox = {
+  window: {
+    __ModuleLoader__: {
+      load(definition) { moduleDefinition = definition },
+    },
+  },
+}
+vm.runInNewContext(source, sandbox, { filename: path.join(root, 'client.js') })
+assert.equal(moduleDefinition.id, 'dsh-focus-panel')
+const moduleApi = moduleDefinition.factory((name) => {
+  if (name === 'react') return { createElement() { return null } }
+  if (name === 'react-dom') return { createPortal(node, target, key) { return { portal: node, target, key } } }
+  throw new Error(`unexpected runtime import: ${name}`)
+})
+const {
+  deriveFocusItems, summarizeFocus, summaryText, readCollapsed, writeCollapsed, measureFrame,
+  normalizeFocusPrefs, readFocusPrefs, writeFocusPrefs, getFocusPrefs, updateFocusPrefs,
+  subscribeFocusPrefs, dictionaries, SETTINGS_KEY, DEFAULT_FOCUS_PREFS,
+  relativeTime, formatHoverTime, nativeHoverStatuses,
+} = moduleApi.__test
+
+const base = (id, extra = {}) => ({
+  id,
+  title: `Title ${id}`,
+  displayTitle: `Display ${id}`,
+  running: false,
+  blank: false,
+  updatedAt: 100,
+  retainedBy: {},
+  ...extra,
+})
+const status = (id, extra = {}) => [id, {
+  running: false,
+  pendingInteraction: undefined,
+  completionUnread: false,
+  completionFailed: false,
+  ...extra,
+}]
+
+const rows = [
+  base('p-question', { updatedAt: 200 }),
+  base('p-approval', { updatedAt: 100 }),
+  base('p-other', { updatedAt: 999 }),
+  base('work-a', { updatedAt: 500 }),
+  base('work-plus-unread', { updatedAt: 480 }),
+  base('work-parent', { updatedAt: 450 }),
+  base('work-child', { updatedAt: 950, origin: 'subagent', running: true }),
+  base('calm-parent', { updatedAt: 900 }),
+  base('calm-child', { origin: 'subagent' }),
+  base('no-status-running', { updatedAt: 420, running: true }),
+  base('work-with-stale-summary', { updatedAt: 800, running: true }),
+  base('rewind', { updatedAt: 350, origin: 'rewind' }),
+  base('stray', { updatedAt: 300 }),
+  base('unread-error', { updatedAt: 400 }),
+  base('unread-ok', { updatedAt: 300 }),
+  base('archived', { updatedAt: 1000 }),
+  base('blank', { updatedAt: 1100, blank: true }),
+  base('side', { updatedAt: 1200, origin: 'side' }),
+  base('idle', { updatedAt: 1300 }),
+]
+const sessions = {
+  ids: rows.map(row => row.id),
+  byId: Object.fromEntries(rows.map(row => [row.id, row])),
+  phase: 'ready',
+  projectionsBySession: {
+    'work-parent': { values: { subagentCatalog: [{ id: 'work-child' }] } },
+    'calm-parent': { values: { subagentCatalog: [{ id: 'calm-child' }] } },
+  },
+}
+const statuses = new Map([
+  status('p-question', { pendingInteraction: { kind: 'question' } }),
+  status('p-approval', { pendingInteraction: { kind: 'approval' }, completionUnread: true }),
+  status('p-other', { pendingInteraction: { kind: 'not-a-row-status' } }),
+  status('work-a', { running: true }),
+  status('work-plus-unread', { running: true, completionUnread: true, completionFailed: true }),
+  status('work-parent'),
+  status('work-child', { running: true }),
+  status('calm-parent'),
+  status('calm-child'),
+  status('work-with-stale-summary', { running: false }),
+  status('rewind', { running: true }),
+  status('stray', { running: true }),
+  status('unread-error', { completionUnread: true, completionFailed: true }),
+  status('unread-ok', { completionUnread: true }),
+  status('archived', { running: true }),
+  status('blank', { running: true }),
+  status('side', { running: true }),
+  status('idle'),
+])
+const workspaces = {
+  items: [
+    { workspaceId: 'w1', title: 'Workspace One', sessionIds: ['work-a', 'p-approval', 'work-plus-unread', 'unread-error', 'work-with-stale-summary', 'archived', 'blank'] },
+    { workspaceId: 'w2', title: 'Workspace Two', sessionIds: ['work-parent', 'work-child', 'unread-ok', 'p-question', 'rewind', 'side', 'calm-parent'] },
+  ],
+  archivedSessionIds: ['archived'],
+  pinnedSessionIds: [],
+  state: 'idle',
+  phase: 'ready',
+  error: null,
+}
+
+const sessionsBefore = JSON.stringify(sessions)
+const workspacesBefore = JSON.stringify(workspaces)
+const statusesBefore = [...statuses].map(([id, value]) => [id, { ...value }])
+const items = deriveFocusItems({ sessions, statuses, workspaces })
+
+assert.deepEqual(Array.from(items, item => item.id), [
+  'p-question',
+  'p-approval',
+  'work-a',
+  'work-plus-unread',
+  'work-parent',
+  'no-status-running',
+  'rewind',
+  'stray',
+  'unread-error',
+  'unread-ok',
+])
+assert.deepEqual(JSON.parse(JSON.stringify(summarizeFocus(items))), { waiting: 2, working: 6, unread: 2, recent: 0 })
+assert.deepEqual(
+  JSON.parse(JSON.stringify(items
+    .filter(item => ['p-question', 'p-approval', 'work-parent', 'unread-error', 'unread-ok', 'stray', 'work-plus-unread'].includes(item.id))
+    .map(item => [item.id, item.state, item.statusKey, item.workspaceTitle]))),
+  [
+    ['p-question', 'warning', 'status.waitingAnswer', 'Workspace Two'],
+    ['p-approval', 'warning', 'status.waitingApproval', 'Workspace One'],
+    ['work-plus-unread', 'ongoing', 'status.working', 'Workspace One'],
+    ['work-parent', 'ongoing', 'status.subagents', 'Workspace Two'],
+    ['stray', 'ongoing', 'status.working', null],
+    ['unread-error', 'error', 'status.failedUnread', 'Workspace One'],
+    ['unread-ok', 'done', 'status.unread', 'Workspace Two'],
+  ],
+)
+for (const excluded of ['p-other', 'work-child', 'calm-parent', 'work-with-stale-summary', 'archived', 'blank', 'side', 'idle']) {
+  assert.equal(items.some(item => item.id === excluded), false, `${excluded} must stay out of Focus`)
+}
+assert.equal(JSON.stringify(sessions), sessionsBefore, 'session snapshot must not be mutated')
+assert.equal(JSON.stringify(workspaces), workspacesBefore, 'workspace snapshot must not be mutated')
+assert.deepEqual([...statuses].map(([id, value]) => [id, { ...value }]), statusesBefore, 'status snapshot must not be mutated')
+assert.equal(deriveFocusItems({ sessions: { ids: [], byId: {} }, statuses: new Map(), workspaces: { items: [] } }).length, 0)
+assert.equal(deriveFocusItems({ sessions: undefined, statuses: new Map(), workspaces: undefined }).length, 0)
+assert.equal(items.find(item => item.id === 'p-approval').bucket, 'waiting', 'pending interaction outranks unread')
+assert.equal(items.find(item => item.id === 'work-plus-unread').bucket, 'working', 'running outranks unread')
+const statusSummary = id => JSON.parse(JSON.stringify(items.find(item => item.id === id).nativeStatuses))
+assert.deepEqual(statusSummary('p-question'), [{ state: 'warning', labelKey: 'hover.status.waitingAnswer' }])
+assert.deepEqual(statusSummary('p-approval'), [
+  { state: 'warning', labelKey: 'hover.status.waitingApproval' },
+  { state: 'done', labelKey: 'hover.status.unread' },
+])
+assert.deepEqual(statusSummary('work-plus-unread'), [
+  { state: 'ongoing', labelKey: 'hover.status.running' },
+  { state: 'error', labelKey: 'hover.status.failed' },
+])
+assert.deepEqual(statusSummary('work-parent'), [
+  { state: 'ongoing', labelKey: 'hover.status.subagentsOne', labelParams: { n: 1 } },
+])
+assert.deepEqual(statusSummary('unread-error'), [{ state: 'error', labelKey: 'hover.status.failed' }])
+assert.deepEqual(statusSummary('unread-ok'), [{ state: 'done', labelKey: 'hover.status.unread' }])
+assert.deepEqual(
+  JSON.parse(JSON.stringify(nativeHoverStatuses({
+    pending: undefined, runningDirectly: true, runningSubagents: 2, unread: false, failed: false,
+  }))),
+  [
+    { state: 'ongoing', labelKey: 'hover.status.running' },
+    { state: 'ongoing', labelKey: 'hover.status.subagentsOther', labelParams: { n: 2 } },
+  ],
+)
+
+const fakeTranslate = (key, params) => `${key}(${params ? params.n : ''})`
+assert.equal(summaryText({ waiting: 1, working: 2, unread: 3 }, fakeTranslate),
+  'summary.waiting(1) · summary.working(2) · summary.unread(3)')
+assert.equal(summaryText({ waiting: 1, working: 2, unread: 3, recent: 4 }, fakeTranslate),
+  'summary.waiting(1) · summary.working(2) · summary.unread(3) · summary.recent(4)')
+assert.equal(summaryText({ waiting: 0, working: 0, unread: 0 }, fakeTranslate), 'summary.clear()')
+
+const hoverNow = 2_000_000_000_000
+const HOVER_HOUR = 60 * 60 * 1000
+assert.deepEqual(JSON.parse(JSON.stringify(relativeTime(hoverNow - 30 * 1000, hoverNow))), { unit: 'now', n: 0 })
+assert.deepEqual(JSON.parse(JSON.stringify(relativeTime(hoverNow - 5 * 60 * 1000, hoverNow))), { unit: 'minutes', n: 5 })
+assert.deepEqual(JSON.parse(JSON.stringify(relativeTime(hoverNow - 3 * HOVER_HOUR, hoverNow))), { unit: 'hours', n: 3 })
+assert.deepEqual(JSON.parse(JSON.stringify(relativeTime(hoverNow - 2 * 24 * HOVER_HOUR, hoverNow))), { unit: 'days', n: 2 })
+assert.deepEqual(JSON.parse(JSON.stringify(relativeTime(hoverNow - 65 * 24 * HOVER_HOUR, hoverNow))), { unit: 'months', n: 2 })
+assert.deepEqual(JSON.parse(JSON.stringify(relativeTime(hoverNow - 400 * 24 * HOVER_HOUR, hoverNow))), { unit: 'years', n: 1 })
+const hoverT = (key, params) => params?.t ? `${key}[${params.t}]` : params?.n !== undefined ? `${key}(${params.n})` : key
+assert.equal(formatHoverTime(hoverNow - 30 * 1000, hoverNow, hoverT), 'hover.now')
+assert.equal(formatHoverTime(hoverNow - 5 * 60 * 1000, hoverNow, hoverT), 'hover.ago[hover.minutes(5)]')
+
+// Optional recent tasks: attention items retain priority; recent idle tasks are
+// appended by updatedAt and never duplicate an attention item.
+const HOUR = 60 * 60 * 1000
+const recentNow = 2_000_000_000_000
+const recentRows = [
+  base('recent-new', { updatedAt: recentNow - 30 * 60 * 1000 }),
+  base('recent-2h', { updatedAt: recentNow - 2 * HOUR }),
+  base('recent-oldest', { updatedAt: recentNow - 24 * HOUR }),
+  base('recent-too-old', { updatedAt: recentNow - 24 * HOUR - 1 }),
+  base('unread-recent', { updatedAt: recentNow - 2 * HOUR }),
+  base('running-recent', { updatedAt: recentNow - 3 * HOUR }),
+  base('recent-archived', { updatedAt: recentNow - HOUR }),
+  base('recent-blank', { updatedAt: recentNow - HOUR, blank: true }),
+  base('recent-sub', { updatedAt: recentNow - HOUR, origin: 'subagent' }),
+  base('recent-side', { updatedAt: recentNow - HOUR, origin: 'side' }),
+]
+const recentIds = recentRows.map(row => row.id)
+const recentSessions = {
+  ids: recentIds,
+  byId: Object.fromEntries(recentRows.map(row => [row.id, row])),
+  phase: 'ready',
+  projectionsBySession: {},
+}
+const recentStatuses = new Map([
+  status('unread-recent', { completionUnread: true }),
+  status('running-recent', { running: true }),
+])
+const recentWorkspaces = {
+  items: [{ workspaceId: 'recent-ws', title: 'Recent Workspace', sessionIds: recentIds }],
+  archivedSessionIds: ['recent-archived'],
+  pinnedSessionIds: [],
+  state: 'idle',
+  phase: 'ready',
+  error: null,
+}
+const attentionOnly = deriveFocusItems({
+  sessions: recentSessions, statuses: recentStatuses, workspaces: recentWorkspaces, now: recentNow,
+})
+assert.deepEqual(Array.from(attentionOnly, item => item.id), ['running-recent', 'unread-recent'])
+const withRecent = deriveFocusItems({
+  sessions: recentSessions, statuses: recentStatuses, workspaces: recentWorkspaces,
+  includeRecent: true, recentHours: 24, now: recentNow,
+})
+assert.deepEqual(Array.from(withRecent, item => item.id), [
+  'running-recent', 'unread-recent', 'recent-new', 'recent-2h', 'recent-oldest',
+])
+assert.deepEqual(JSON.parse(JSON.stringify(summarizeFocus(withRecent))),
+  { waiting: 0, working: 1, unread: 1, recent: 3 })
+for (const id of ['recent-new', 'recent-2h', 'recent-oldest']) {
+  const item = withRecent.find(candidate => candidate.id === id)
+  assert.equal(item.bucket, 'recent')
+  assert.equal(item.state, 'recent')
+  assert.equal(item.statusKey, 'status.recent')
+}
+assert.equal(withRecent.some(item => item.id === 'running-recent' && item.bucket === 'recent'), false,
+  'running attention item must not also appear as recent')
+assert.deepEqual(JSON.parse(JSON.stringify(withRecent.find(item => item.id === 'recent-new').nativeStatuses)),
+  [{ state: 'idle', labelKey: 'hover.status.idle' }])
+assert.equal(withRecent.some(item => ['recent-too-old', 'recent-archived', 'recent-blank', 'recent-sub', 'recent-side'].includes(item.id)), false)
+const oneHour = deriveFocusItems({
+  sessions: recentSessions, statuses: recentStatuses, workspaces: recentWorkspaces,
+  includeRecent: true, recentHours: 1, now: recentNow,
+})
+assert.deepEqual(Array.from(oneHour, item => item.id), ['running-recent', 'unread-recent', 'recent-new'])
+assert.equal(JSON.stringify(recentSessions).includes(recentNow - 30 * 60 * 1000), true, 'recent fixture remains intact')
+assert.equal(recentSessions.ids.includes('recent-new'), true)
+
+// Preference normalization, local persistence and live subscription.
+assert.deepEqual(JSON.parse(JSON.stringify(DEFAULT_FOCUS_PREFS)), { includeRecent: false, recentHours: 24 })
+assert.deepEqual(JSON.parse(JSON.stringify(normalizeFocusPrefs(null))), { includeRecent: false, recentHours: 24 })
+assert.deepEqual(JSON.parse(JSON.stringify(normalizeFocusPrefs({ includeRecent: true, recentHours: 0 }))), { includeRecent: true, recentHours: 1 })
+assert.deepEqual(JSON.parse(JSON.stringify(normalizeFocusPrefs({ recentHours: 9999 }))), { includeRecent: false, recentHours: 720 })
+assert.deepEqual(JSON.parse(JSON.stringify(normalizeFocusPrefs({ recentHours: 'not-a-number' }))), { includeRecent: false, recentHours: 24 })
+const { zh, en } = dictionaries
+assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort(), 'both locale dictionaries must have the same keys')
+for (const key of [
+  'settings.includeRecent', 'settings.recentHours', 'settings.summaryOn', 'settings.summaryOff',
+  'section.recent', 'status.recent', 'summary.recent', 'action.spaceCompact',
+]) {
+  assert.equal(typeof zh[key], 'string')
+  assert.equal(typeof en[key], 'string')
+}
+// DSH's built-in locale ids are zh and en; its language contract makes every
+// additional language fall back along its declared chain to English. Register
+// both baseline dictionaries exactly once, so zh uses the Chinese UI and every
+// other active language uses the English UI via the host's fallback resolver.
+const localeRegistrations = []
+const slotRegistrations = []
+moduleApi.apply({
+  effect(fn) { return fn() },
+  locale: {
+    register(ns, dicts) {
+      localeRegistrations.push({ ns, dicts })
+      return () => {}
+    },
+    bind() { return (key) => key },
+  },
+  slots: {
+    inject(name, callback) { callback(); return () => {} },
+    register(options) { slotRegistrations.push(options); return () => {} },
+  },
+})
+assert.equal(localeRegistrations.length, 1, 'Focus must register one locale dictionary set')
+assert.equal(localeRegistrations[0].ns, 'dsh-focus')
+assert.deepEqual(Object.keys(localeRegistrations[0].dicts), ['zh', 'en'])
+assert.equal(localeRegistrations[0].dicts.zh['settings.title'], 'Focus 设置')
+assert.equal(localeRegistrations[0].dicts.en['settings.title'], 'Focus settings')
+assert.equal(localeRegistrations[0].dicts.zh, zh)
+assert.equal(localeRegistrations[0].dicts.en, en)
+assert.equal(slotRegistrations.length, 2)
+assert.equal(slotRegistrations[0].id, 'dsh-focus-panel')
+assert.equal(slotRegistrations[1].key, 'dsh-focus-panel')
+assert.equal(slotRegistrations[1].id, 'dsh-focus-panel-bundle-config')
+
+const kv = new Map()
+let storageThrows = false
+sandbox.window.localStorage = {
+  getItem(key) {
+    if (storageThrows) throw new Error('blocked')
+    return kv.has(key) ? kv.get(key) : null
+  },
+  setItem(key, value) {
+    if (storageThrows) throw new Error('blocked')
+    kv.set(key, String(value))
+  },
+}
+assert.equal(readCollapsed(), false)
+writeCollapsed(true)
+assert.equal(readCollapsed(), true)
+writeCollapsed(false)
+assert.equal(readCollapsed(), false)
+storageThrows = true
+assert.equal(readCollapsed(), false)
+assert.doesNotThrow(() => writeCollapsed(true))
+storageThrows = false
+assert.deepEqual(JSON.parse(JSON.stringify(getFocusPrefs())), { includeRecent: false, recentHours: 24 })
+let prefEvents = 0
+const unsubscribePrefs = subscribeFocusPrefs(() => { prefEvents += 1 })
+assert.deepEqual(JSON.parse(JSON.stringify(updateFocusPrefs({ includeRecent: true }))), { includeRecent: true, recentHours: 24 })
+assert.equal(prefEvents, 1)
+assert.equal(JSON.parse(kv.get(SETTINGS_KEY)).includeRecent, true)
+updateFocusPrefs({ includeRecent: true })
+assert.equal(prefEvents, 1, 'a no-op update must not notify or rewrite')
+updateFocusPrefs({ recentHours: 48 })
+assert.equal(prefEvents, 2)
+assert.equal(getFocusPrefs().recentHours, 48)
+assert.equal(readFocusPrefs().recentHours, 48)
+assert.equal(writeFocusPrefs({ includeRecent: false, recentHours: 9999 }), true)
+assert.equal(JSON.parse(kv.get(SETTINGS_KEY)).recentHours, 720)
+assert.equal(readFocusPrefs().includeRecent, false)
+updateFocusPrefs({ recentHours: 0 })
+assert.equal(getFocusPrefs().recentHours, 1)
+assert.equal(prefEvents, 3)
+unsubscribePrefs()
+updateFocusPrefs({ recentHours: 12 })
+assert.equal(prefEvents, 3, 'unsubscribe stops preference notifications')
+storageThrows = true
+assert.equal(readFocusPrefs().includeRecent, false)
+assert.equal(readFocusPrefs().recentHours, 24)
+assert.equal(writeFocusPrefs({ includeRecent: true, recentHours: 5 }), false)
+updateFocusPrefs({ recentHours: 6 })
+assert.equal(getFocusPrefs().recentHours, 6, 'an unavailable storage area still keeps the live preference in memory')
+storageThrows = false
+
+// Geometry: the overlay is anchored to the documented sidebar scrollport and
+// the bottom of the workspace toolbar. Space is reserved inside the inner list,
+// so the header and Focus remain visible while only rows scroll underneath.
+const workspaceHeader = { getBoundingClientRect: () => ({ bottom: 310 }) }
+const port = {
+  getBoundingClientRect: () => ({ left: 0, top: 200, width: 460, height: 500, bottom: 700 }),
+  querySelector: (selector) => selector === '[data-sidebar-workspace-header]' ? workspaceHeader : null,
+}
+sandbox.window.innerWidth = 1000
+sandbox.window.innerHeight = 800
+sandbox.document = { querySelector: () => port }
+assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 390 })
+workspaceHeader.getBoundingClientRect = () => ({ bottom: 150 })
+assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 550 })
+workspaceHeader.getBoundingClientRect = () => ({ bottom: 310 })
+// Limited height still reports room for the compact fallback instead of hiding.
+sandbox.window.innerHeight = 330
+assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 20 })
+sandbox.window.innerHeight = 800
+port.querySelector = () => null
+assert.equal(measureFrame(), null)
+port.getBoundingClientRect = () => ({ left: 0, top: 200, width: 56, height: 500, bottom: 700 })
+assert.equal(measureFrame(), null)
+sandbox.document = { querySelector: () => null }
+assert.equal(measureFrame(), null)
+
+const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
+assert.equal(manifest.name, moduleDefinition.id)
+assert.equal(manifest.name, 'dsh-focus-panel')
+assert.equal(manifest.version, '0.2.1')
+assert.equal(manifest.private, true, 'npm publishing stays opt-in until explicitly prepared')
+assert.equal(manifest.license, 'MIT')
+assert.equal(manifest.engines.dsh, '^0.3.0-rc.4')
+assert.equal(manifest.dsh.client.immediately, true)
+assert.match(source, /\.dsh-focus-card \{[\s\S]*?background: var\(--dsw-specific-sidebar-fill\);/, 'card uses the sidebar surface token')
+assert.match(source, /\.dsh-focus-card \{[\s\S]*?border: 0\.5px solid var\(--dsw-alias-border-l3\);[\s\S]*?border-radius: var\(--dsw-radius-md\);/, 'card outline follows the native New Session frame')
+const cardRule = source.match(/\.dsh-focus-card \{[\s\S]*?\n      \}/)?.[0] ?? ''
+assert.ok(cardRule.length > 0)
+assert.doesNotMatch(cardRule, /box-shadow:/, 'card has a solid outline rather than a shadow')
+assert.match(source, /\.dsh-focus-title \{[\s\S]*?font-size: 14px;[\s\S]*?line-height: 20px;/, 'title uses the native workspace row type size')
+assert.match(source, /const ReactDOM = require\('react-dom'\)/, 'the in-flow host uses the host-provided ReactDOM portal')
+assert.match(source, /\.dsh-focus-host \{[\s\S]*?flex: none;[\s\S]*?margin: 0 8px 4px;/, 'Focus host is a real flex child directly below the workspace header')
+assert.match(source, /parent\.insertBefore\(node, listArea\)/, 'the host is inserted before the native task scroller')
+assert.match(source, /ReactDOM\.createPortal\(panel, host/, 'Focus renders into the inserted host through a portal')
+assert.match(source, /ReactDOM\.createPortal\(hoverCard, document\.body/, 'the hover card portals to body like the native HoverCard')
+assert.doesNotMatch(source, /dsh-focus-reserve/, 'the old CSS-height reservation hack is removed')
+assert.doesNotMatch(source, /addEventListener\('scroll'/, 'fast scrolling no longer re-renders Focus through a JS scroll listener')
+assert.match(source, /ctx\.slots\.inject\('plugins\.bundle\.config'/, 'settings live in the bundle detail slot')
+assert.match(source, /key: 'dsh-focus-panel'/, 'bundle config is keyed by this bundle package')
+assert.match(source, /\[data-plugin-detail='dsh-focus-panel'\] \[data-plugin-config\] \{ order: -1; \}/, 'Focus-only detail ordering shows settings before its README without removing the README')
+assert.doesNotMatch(source, /settings\.general\.item/, 'Focus settings must not remain in General settings')
+assert.match(source, /role: 'switch'/, 'the setting is exposed as a switch')
+assert.match(source, /maxHeight: frame\.availableHeight/, 'vertical overflow limits the card instead of hiding it')
+assert.match(source, /autoCompact = !collapsed && bodyBudget < 24/, 'tight vertical space falls back to a header-only card')
+assert.match(source, /\.dsh-focus-hovercard \{[\s\S]*?width: 244px;[\s\S]*?padding: 12px 16px;[\s\S]*?background: var\(--dsw-alias-hovercard-bg\);/, 'Focus hover card copies the native compact card geometry and surface')
+assert.match(source, /\.dsh-focus-hover-title \{[\s\S]*?color: var\(--dsw-alias-hovercard-label-primary\);[\s\S]*?font-size: 14px;[\s\S]*?line-height: 20px;/, 'Focus hover card uses native title typography')
+assert.match(source, /\.dsh-focus-hover-status \{[\s\S]*?color: var\(--dsw-alias-hovercard-label-tertiary\);/, 'Focus hover card uses native status text color')
+assert.doesNotMatch(source, /title: item\.title/, 'native-style hover card replaces the browser title tooltip')
+for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/zh.json', 'locale/en.json', 'icon.svg', 'README.md', 'README.en.md', 'LICENSE', 'CHANGELOG.md', 'SECURITY.md', 'CONTRIBUTING.md', 'THIRD_PARTY_NOTICES.md', 'docs/preview.svg', 'docs/preview.en.svg']) {
+  assert.equal(fs.existsSync(path.join(root, file)), true, `${file} must exist`)
+}
+const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
+const readmeEn = fs.readFileSync(path.join(root, 'README.en.md'), 'utf8')
+assert.match(readme, /非官方社区插件/, 'Chinese README carries the unofficial disclaimer')
+assert.match(readmeEn, /unofficial community plugin/i, 'English README carries the unofficial disclaimer')
+assert.match(readme, /\[English\]\(README\.en\.md\)/)
+assert.match(readmeEn, /\[简体中文\]\(README\.md\)/)
+assert.match(readmeEn, /\(docs\/preview\.en\.svg\)/, 'English README uses the English schematic')
+assert.match(fs.readFileSync(path.join(root, 'docs', 'preview.svg'), 'utf8'), /名称均为虚构/)
+assert.doesNotMatch(fs.readFileSync(path.join(root, 'docs', 'preview.en.svg'), 'utf8'), /[\u4e00-\u9fff]/, 'English schematic contains no Chinese UI labels')
+for (const locale of ['zh', 'en']) {
+  const value = JSON.parse(fs.readFileSync(path.join(root, 'locale', `${locale}.json`), 'utf8'))
+  assert.equal(value.meta.title, 'Focus')
+  assert.equal(typeof value.meta.description, 'string')
+  assert.equal(value.meta.detail, undefined, 'README fallback is intentional: there is no feature image')
+}
+
+console.log(`Focus offline checks passed (${items.length} visible fixtures, ${statuses.size} statuses).`)

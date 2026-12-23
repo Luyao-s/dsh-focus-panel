@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Focus",
+    "description": "Unofficial community plugin. Shows tasks waiting for you, running tasks, and results you have not reviewed in a foldable Focus panel directly below the sidebar's Workspace toolbar. The toolbar and Focus stay visible while the task list scrolls; when vertical space is tight, Focus folds its list but keeps its header and summary. It only reads DSH's native task state: it never moves, duplicates, or edits the native workspace tree. Click a task to open its session; right-click uses DSH's native session menu. Click the Focus header to fold or expand it; it hides when the sidebar becomes a rail. At the top of this plugin's details page you can choose whether to also show recently used tasks (off by default) and set the recent range (24 hours by default, 1–720 hours). Turning the plugin off restores the original UI; tasks, status dots, and the native context menu are untouched."
+  }
+}
