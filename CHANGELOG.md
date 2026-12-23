@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.2 — 2026-12-23
+
+- Fixed the dead documentation language switch inside the DSH plugin-details page. DSH deliberately drops relative and fragment-only Markdown links in its README renderer, so the Chinese and English documentation now live in the same host-rendered `README.md`.
+- Added real Documentation buttons in Focus settings. They scroll within the current plugin-details page to the unique `中文说明` or `English documentation` heading; no network or external browser is needed.
+- Removed the duplicated `README.en.md` and updated tests to verify a single bilingual README, both preview images, jump targets, and localized button labels.
+
 ## 0.2.1 — 2026-12-23
 
 First public-ready release under the name `dsh-focus-panel`.

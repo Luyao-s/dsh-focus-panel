@@ -76,6 +76,12 @@ window.__ModuleLoader__.load({
       'settings.recentHoursUnit': '小时',
       'settings.summaryOn': '关注项 + 近期 {hours} 小时内使用过的任务',
       'settings.summaryOff': '只显示关注项',
+      'settings.docs': '说明文档',
+      'settings.docsHint': '在同一页内跳转到中文说明或 English documentation。',
+      'settings.docsZh': '中文说明',
+      'settings.docsEn': 'English documentation',
+      'settings.docsZhAria': '跳转到中文说明',
+      'settings.docsEnAria': '跳转到 English documentation',
     }
 
     const EN = {
@@ -128,6 +134,12 @@ window.__ModuleLoader__.load({
       'settings.recentHoursUnit': 'hours',
       'settings.summaryOn': 'Attention items + tasks used in the last {hours}h',
       'settings.summaryOff': 'Attention items only',
+      'settings.docs': 'Documentation',
+      'settings.docsHint': 'Jump within this page to the Chinese or English documentation.',
+      'settings.docsZh': '中文说明',
+      'settings.docsEn': 'English documentation',
+      'settings.docsZhAria': 'Jump to the Chinese documentation',
+      'settings.docsEnAria': 'Jump to the English documentation',
     }
 
     const css = `
@@ -568,6 +580,37 @@ window.__ModuleLoader__.load({
         outline-offset: 1px;
       }
       .dsh-focus-hours-input:disabled { opacity: 0.5; cursor: default; }
+      .dsh-focus-docs-actions {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        overflow: hidden;
+        border: 0.5px solid var(--dsw-alias-border-l3);
+        border-radius: var(--dsw-radius-sm);
+        background: var(--dsw-alias-bg-base);
+      }
+      .dsh-focus-docs-button {
+        appearance: none;
+        padding: 4px 10px;
+        border: 0;
+        background: transparent;
+        color: var(--dsw-alias-label-secondary);
+        font: inherit;
+        font-size: 12px;
+        line-height: 18px;
+        cursor: pointer;
+      }
+      .dsh-focus-docs-button + .dsh-focus-docs-button {
+        border-left: 0.5px solid var(--dsw-alias-border-l3);
+      }
+      .dsh-focus-docs-button:hover {
+        background: var(--dsw-alias-interactive-bg-hover);
+        color: var(--dsw-alias-label-primary);
+      }
+      .dsh-focus-docs-button:focus-visible {
+        outline: 2px solid var(--dsw-alias-brand-primary);
+        outline-offset: -2px;
+      }
       @media (prefers-reduced-motion: reduce) {
         .dsh-focus-switch, .dsh-focus-knob { transition: none; }
       }
@@ -1273,6 +1316,30 @@ window.__ModuleLoader__.load({
         hoverCard === null ? null : ReactDOM.createPortal(hoverCard, document.body, 'dsh-focus-hovercard'))
     }
 
+    const DOCUMENTATION_HEADINGS = Object.freeze({
+      zh: '中文说明',
+      en: 'English documentation',
+    })
+
+    function findDocumentationHeading(root, language) {
+      const title = DOCUMENTATION_HEADINGS[language]
+      if (title === undefined || root === null || root === undefined) return null
+      const detail = root.querySelector('[data-plugin-detail="dsh-focus-panel"] [data-detail-document]')
+      if (detail === null || detail === undefined) return null
+      for (const heading of detail.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+        if (heading.textContent.trim() === title) return heading
+      }
+      return null
+    }
+
+    function jumpToDocumentation(language) {
+      if (typeof document === 'undefined') return false
+      const heading = findDocumentationHeading(document, language)
+      if (heading === null || typeof heading.scrollIntoView !== 'function') return false
+      heading.scrollIntoView({ block: 'start', behavior: 'auto' })
+      return true
+    }
+
     function SettingsRow(props) {
       const t = typeof props.t === 'function' ? props.t : (key) => key
       const prefs = useFocusPrefs()
@@ -1344,6 +1411,24 @@ window.__ModuleLoader__.load({
           }),
           h('span', { 'aria-hidden': 'true' }, t('settings.recentHoursUnit'))))
 
+      const docsRow = h('div', { className: 'dsh-focus-settings-row' },
+        h('div', { className: 'dsh-focus-settings-label' },
+          h('div', { className: 'dsh-focus-settings-name' }, t('settings.docs')),
+          h('div', { className: 'dsh-focus-settings-hint' }, t('settings.docsHint'))),
+        h('div', { className: 'dsh-focus-docs-actions', role: 'group', 'aria-label': t('settings.docs') },
+          h('button', {
+            type: 'button',
+            className: 'dsh-focus-docs-button',
+            'aria-label': t('settings.docsZhAria'),
+            onClick: () => { jumpToDocumentation('zh') },
+          }, t('settings.docsZh')),
+          h('button', {
+            type: 'button',
+            className: 'dsh-focus-docs-button',
+            'aria-label': t('settings.docsEnAria'),
+            onClick: () => { jumpToDocumentation('en') },
+          }, t('settings.docsEn'))))
+
       return h(React.Fragment, null,
         h('style', { key: 'style' }, settingsCss),
         h('div', { key: 'settings', className: 'dsh-focus-settings' },
@@ -1351,7 +1436,8 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-focus-settings-title' }, t('settings.title')),
             h('div', { className: 'dsh-focus-settings-desc' }, t('settings.desc'))),
           switchRow,
-          hoursRow))
+          hoursRow,
+          docsRow))
     }
 
     const inject = ['slots', 'locale', 'uiWorkspace', 'uiSession', 'uiSession.sessionStatus', 'sessions']
@@ -1388,6 +1474,9 @@ window.__ModuleLoader__.load({
         relativeTime,
         formatHoverTime,
         nativeHoverStatuses,
+        DOCUMENTATION_HEADINGS,
+        findDocumentationHeading,
+        jumpToDocumentation,
         readCollapsed,
         writeCollapsed,
         measureFrame,

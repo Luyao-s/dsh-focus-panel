@@ -26,6 +26,7 @@ const {
   normalizeFocusPrefs, readFocusPrefs, writeFocusPrefs, getFocusPrefs, updateFocusPrefs,
   subscribeFocusPrefs, dictionaries, SETTINGS_KEY, DEFAULT_FOCUS_PREFS,
   relativeTime, formatHoverTime, nativeHoverStatuses,
+  findDocumentationHeading, DOCUMENTATION_HEADINGS,
 } = moduleApi.__test
 
 const base = (id, extra = {}) => ({
@@ -271,6 +272,7 @@ const { zh, en } = dictionaries
 assert.deepEqual(Object.keys(zh).sort(), Object.keys(en).sort(), 'both locale dictionaries must have the same keys')
 for (const key of [
   'settings.includeRecent', 'settings.recentHours', 'settings.summaryOn', 'settings.summaryOff',
+  'settings.docs', 'settings.docsHint', 'settings.docsZh', 'settings.docsEn', 'settings.docsZhAria', 'settings.docsEnAria',
   'section.recent', 'status.recent', 'summary.recent', 'action.spaceCompact',
 ]) {
   assert.equal(typeof zh[key], 'string')
@@ -307,6 +309,31 @@ assert.equal(slotRegistrations.length, 2)
 assert.equal(slotRegistrations[0].id, 'dsh-focus-panel')
 assert.equal(slotRegistrations[1].key, 'dsh-focus-panel')
 assert.equal(slotRegistrations[1].id, 'dsh-focus-panel-bundle-config')
+
+// Documentation switching: DSH intentionally drops relative and fragment-only
+// links from its README renderer. Both languages are therefore embedded in the
+// same README, and our real buttons find the unique rendered heading by text.
+let scrolledTo = null
+const zhHeading = { textContent: '中文说明', scrollIntoView(options) { scrolledTo = { language: 'zh', options } } }
+const enHeading = { textContent: ' English documentation ', scrollIntoView(options) { scrolledTo = { language: 'en', options } } }
+let queriedDetail = null
+const fakeDocumentationRoot = {
+  querySelector(selector) {
+    queriedDetail = selector
+    return { querySelectorAll(selector2) { return selector2 === 'h1, h2, h3, h4, h5, h6' ? [zhHeading, enHeading] : [] } }
+  },
+}
+assert.deepEqual(JSON.parse(JSON.stringify(DOCUMENTATION_HEADINGS)), { zh: '中文说明', en: 'English documentation' })
+assert.equal(findDocumentationHeading(fakeDocumentationRoot, 'zh'), zhHeading)
+assert.equal(findDocumentationHeading(fakeDocumentationRoot, 'en'), enHeading)
+assert.equal(findDocumentationHeading(fakeDocumentationRoot, 'other'), null)
+assert.equal(findDocumentationHeading(null, 'en'), null)
+assert.equal(queriedDetail, '[data-plugin-detail="dsh-focus-panel"] [data-detail-document]')
+sandbox.document = fakeDocumentationRoot
+assert.equal(moduleApi.__test.jumpToDocumentation('en'), true)
+assert.deepEqual(JSON.parse(JSON.stringify(scrolledTo)), { language: 'en', options: { block: 'start', behavior: 'auto' } })
+assert.equal(moduleApi.__test.jumpToDocumentation('missing'), false)
+delete sandbox.document
 
 const kv = new Map()
 let storageThrows = false
@@ -387,7 +414,7 @@ assert.equal(measureFrame(), null)
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 assert.equal(manifest.name, moduleDefinition.id)
 assert.equal(manifest.name, 'dsh-focus-panel')
-assert.equal(manifest.version, '0.2.1')
+assert.equal(manifest.version, '0.2.2')
 assert.equal(manifest.private, true, 'npm publishing stays opt-in until explicitly prepared')
 assert.equal(manifest.license, 'MIT')
 assert.equal(manifest.engines.dsh, '^0.3.0-rc.4')
@@ -410,22 +437,28 @@ assert.match(source, /key: 'dsh-focus-panel'/, 'bundle config is keyed by this b
 assert.match(source, /\[data-plugin-detail='dsh-focus-panel'\] \[data-plugin-config\] \{ order: -1; \}/, 'Focus-only detail ordering shows settings before its README without removing the README')
 assert.doesNotMatch(source, /settings\.general\.item/, 'Focus settings must not remain in General settings')
 assert.match(source, /role: 'switch'/, 'the setting is exposed as a switch')
+assert.match(source, /className: 'dsh-focus-docs-actions'/, 'settings render real documentation-switch buttons')
+assert.match(source, /onClick: \(\) => \{ jumpToDocumentation\('zh'\) \}/, 'Chinese docs button scrolls to the Chinese heading')
+assert.match(source, /onClick: \(\) => \{ jumpToDocumentation\('en'\) \}/, 'English docs button scrolls to the English heading')
+assert.match(source, /heading\.scrollIntoView\(\{ block: 'start', behavior: 'auto' \}\)/, 'documentation navigation works inside the current plugin-details DOM')
 assert.match(source, /maxHeight: frame\.availableHeight/, 'vertical overflow limits the card instead of hiding it')
 assert.match(source, /autoCompact = !collapsed && bodyBudget < 24/, 'tight vertical space falls back to a header-only card')
 assert.match(source, /\.dsh-focus-hovercard \{[\s\S]*?width: 244px;[\s\S]*?padding: 12px 16px;[\s\S]*?background: var\(--dsw-alias-hovercard-bg\);/, 'Focus hover card copies the native compact card geometry and surface')
 assert.match(source, /\.dsh-focus-hover-title \{[\s\S]*?color: var\(--dsw-alias-hovercard-label-primary\);[\s\S]*?font-size: 14px;[\s\S]*?line-height: 20px;/, 'Focus hover card uses native title typography')
 assert.match(source, /\.dsh-focus-hover-status \{[\s\S]*?color: var\(--dsw-alias-hovercard-label-tertiary\);/, 'Focus hover card uses native status text color')
 assert.doesNotMatch(source, /title: item\.title/, 'native-style hover card replaces the browser title tooltip')
-for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/zh.json', 'locale/en.json', 'icon.svg', 'README.md', 'README.en.md', 'LICENSE', 'CHANGELOG.md', 'SECURITY.md', 'CONTRIBUTING.md', 'THIRD_PARTY_NOTICES.md', 'docs/preview.svg', 'docs/preview.en.svg']) {
+for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/zh.json', 'locale/en.json', 'icon.svg', 'README.md', 'LICENSE', 'CHANGELOG.md', 'SECURITY.md', 'CONTRIBUTING.md', 'THIRD_PARTY_NOTICES.md', 'docs/preview.svg', 'docs/preview.en.svg']) {
   assert.equal(fs.existsSync(path.join(root, file)), true, `${file} must exist`)
 }
 const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
-const readmeEn = fs.readFileSync(path.join(root, 'README.en.md'), 'utf8')
 assert.match(readme, /非官方社区插件/, 'Chinese README carries the unofficial disclaimer')
-assert.match(readmeEn, /unofficial community plugin/i, 'English README carries the unofficial disclaimer')
-assert.match(readme, /\[English\]\(README\.en\.md\)/)
-assert.match(readmeEn, /\[简体中文\]\(README\.md\)/)
-assert.match(readmeEn, /\(docs\/preview\.en\.svg\)/, 'English README uses the English schematic')
+assert.match(readme, /Unofficial community plugin/i, 'English documentation in the same README carries the disclaimer')
+assert.match(readme, /^## 中文说明$/m, 'Chinese documentation has a unique jump-target heading')
+assert.match(readme, /^# English documentation$/m, 'English documentation has a unique jump-target heading')
+assert.match(readme, /\(docs\/preview\.svg\)/, 'Chinese section uses the Chinese schematic')
+assert.match(readme, /\(docs\/preview\.en\.svg\)/, 'English section uses the English schematic')
+assert.doesNotMatch(readme, /README\.en\.md|\[English\]\(|\[简体中文\]\(README\.md\)/, 'README must not contain relative language links that the DSH detail renderer drops')
+assert.equal(fs.existsSync(path.join(root, 'README.en.md')), false, 'English docs are embedded in the host-readable README.md')
 assert.match(fs.readFileSync(path.join(root, 'docs', 'preview.svg'), 'utf8'), /名称均为虚构/)
 assert.doesNotMatch(fs.readFileSync(path.join(root, 'docs', 'preview.en.svg'), 'utf8'), /[\u4e00-\u9fff]/, 'English schematic contains no Chinese UI labels')
 for (const locale of ['zh', 'en']) {
