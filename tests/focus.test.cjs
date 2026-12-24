@@ -28,7 +28,7 @@ const {
   relativeTime, formatHoverTime, nativeHoverStatuses,
   findDocumentationHeading, DOCUMENTATION_HEADINGS,
   focusCardHeightLimit, CARD_MAX_RATIO, CARD_CHROME_HEIGHT,
-  shouldKeepFocusWheel,
+  focusWheelAction,
 } = moduleApi.__test
 
 const base = (id, extra = {}) => ({
@@ -435,24 +435,28 @@ assert.equal(focusCardHeightLimit(0), 46)
 assert.equal(focusCardHeightLimit(-10), 46)
 assert.equal(focusCardHeightLimit(NaN), 46)
 
-// Wheel ownership: only claim a wheel while the inner list can still move in
-// that direction. At its top/bottom boundary, or when there is no overflow,
-// let DSH's scroll hand-off move the outer workspace tree normally.
+// Wheel ownership is deliberately asymmetric:
+// - downward is always owned by the card; at bottom hold it instead of
+//   starting the workspace tree;
+// - upward is inner while scrollTop > 0, then passes to DSH at the top so the
+//   sidebar can scroll back to its navigation/top.
 const wheelBody = (scrollTop, clientHeight = 100, scrollHeight = 300) => ({ scrollTop, clientHeight, scrollHeight })
-assert.equal(shouldKeepFocusWheel(wheelBody(0), { deltaY: 10, ctrlKey: false }), true)
-assert.equal(shouldKeepFocusWheel(wheelBody(100), { deltaY: 10, ctrlKey: false }), true)
-assert.equal(shouldKeepFocusWheel(wheelBody(200), { deltaY: 10, ctrlKey: false }), false, 'at bottom, let the outer tree scroll')
-assert.equal(shouldKeepFocusWheel(wheelBody(200), { deltaY: -10, ctrlKey: false }), true)
-assert.equal(shouldKeepFocusWheel(wheelBody(100), { deltaY: -10, ctrlKey: false }), true)
-assert.equal(shouldKeepFocusWheel(wheelBody(0), { deltaY: -10, ctrlKey: false }), false, 'at top, let the outer tree scroll')
-assert.equal(shouldKeepFocusWheel(wheelBody(0, 100, 100), { deltaY: 10, ctrlKey: false }), false, 'no inner overflow means no trap')
-assert.equal(shouldKeepFocusWheel(wheelBody(50), { deltaY: 10, ctrlKey: true }), false, 'preserve Ctrl+wheel zoom')
-assert.equal(shouldKeepFocusWheel(wheelBody(50), { deltaY: 0, ctrlKey: false }), false, 'horizontal wheels stay native')
+assert.equal(focusWheelAction(wheelBody(0), { deltaY: 10, ctrlKey: false }), 'scroll')
+assert.equal(focusWheelAction(wheelBody(100), { deltaY: 10, ctrlKey: false }), 'scroll')
+assert.equal(focusWheelAction(wheelBody(200), { deltaY: 10, ctrlKey: false }), 'hold', 'at bottom, absorb more downward wheel instead of scrolling the tree')
+assert.equal(focusWheelAction(wheelBody(10), { deltaY: 10, ctrlKey: false }), 'scroll', 'a short remaining inner distance is still downward-owned')
+assert.equal(focusWheelAction(wheelBody(200), { deltaY: -10, ctrlKey: false }), 'scroll')
+assert.equal(focusWheelAction(wheelBody(100), { deltaY: -10, ctrlKey: false }), 'scroll')
+assert.equal(focusWheelAction(wheelBody(0), { deltaY: -10, ctrlKey: false }), 'pass', 'at top, upward wheel goes to DSH to scroll the sidebar toward its top')
+assert.equal(focusWheelAction(wheelBody(0, 100, 100), { deltaY: 10, ctrlKey: false }), 'hold', 'short non-overflow list still absorbs downward wheel')
+assert.equal(focusWheelAction(wheelBody(0, 100, 100), { deltaY: -10, ctrlKey: false }), 'pass', 'short non-overflow list passes upward wheel to the sidebar')
+assert.equal(focusWheelAction(wheelBody(50), { deltaY: 10, ctrlKey: true }), 'pass', 'preserve Ctrl+wheel zoom')
+assert.equal(focusWheelAction(wheelBody(50), { deltaY: 0, ctrlKey: false }), 'pass', 'horizontal wheels stay native')
 
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 assert.equal(manifest.name, moduleDefinition.id)
 assert.equal(manifest.name, 'dsh-focus-panel')
-assert.equal(manifest.version, '0.2.3')
+assert.equal(manifest.version, '0.2.4')
 assert.equal(manifest.private, true, 'npm publishing stays opt-in until explicitly prepared')
 assert.equal(manifest.license, 'MIT')
 assert.equal(manifest.engines.dsh, '^0.3.0-rc.4')
@@ -463,10 +467,10 @@ const cardRule = source.match(/\.dsh-focus-card \{[\s\S]*?\n      \}/)?.[0] ?? '
 assert.ok(cardRule.length > 0)
 assert.doesNotMatch(cardRule, /box-shadow:/, 'card has a solid outline rather than a shadow')
 assert.match(source, /\.dsh-focus-title \{[\s\S]*?font-size: 14px;[\s\S]*?line-height: 20px;/, 'title uses the native workspace row type size')
-assert.match(source, /\.dsh-focus-body \{[\s\S]*?overflow-y: auto;[\s\S]*?padding: 4px;/, 'the card body is the inner vertical scroller')
-assert.match(source, /body\.addEventListener\('wheel', keepWheelInCard, \{ passive: true \}\)/, 'Focus shadows DSH sidebar scroll hand-off only with a passive native listener')
-assert.match(source, /const keepWheelInCard = \(event\) => \{[\s\S]*?if \(shouldKeepFocusWheel\(event\.currentTarget, event\)\) event\.stopPropagation\(\)/, 'wheel propagation is stopped only while the inner list can consume the direction')
-assert.match(source, /At a boundary \(or when the list does not overflow\) pass it through/, 'boundary and short-list wheel events return to the outer tree without a dead zone')
+assert.match(source, /\.dsh-focus-body \{[\s\S]*?overflow-y: auto;[\s\S]*?overscroll-behavior: contain;[\s\S]*?padding: 4px;/, 'the card body contains its own vertical overscroll')
+assert.match(source, /body\.addEventListener\('wheel', keepWheelInCard, \{ passive: false \}\)/, 'Focus uses a non-passive native listener so it can explicitly hold at the bottom')
+assert.match(source, /const action = focusWheelAction\(event\.currentTarget, event\)[\s\S]*?if \(action === 'pass'\) return[\s\S]*?event\.stopPropagation\(\)[\s\S]*?if \(action === 'hold'\) event\.preventDefault\(\)/, 'inner scroll stops propagation; bottom hold also prevents native default scrolling')
+assert.match(source, /return body\.scrollTop > 0\.5 \? 'scroll' : 'pass'/, 'upward scroll passes to DSH only at the inner top')
 assert.match(source, /body\.removeEventListener\('wheel', keepWheelInCard\)/, 'the wheel boundary is cleaned up when the body unmounts or collapses')
 assert.match(source, /className: 'dsh-focus-body',[\s\S]*?ref: bodyRef,/, 'the wheel boundary attaches to the actual Focus scroller')
 assert.match(source, /const ReactDOM = require\('react-dom'\)/, 'the in-flow host uses the host-provided ReactDOM portal')

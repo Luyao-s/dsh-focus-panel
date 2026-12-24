@@ -246,6 +246,7 @@ window.__ModuleLoader__.load({
         flex-direction: column;
         gap: 2px;
         overflow-y: auto;
+        overscroll-behavior: contain;
         padding: 4px;
         border-top: 1px solid var(--dsw-alias-border-l1);
         scrollbar-width: thin;
@@ -931,11 +932,16 @@ window.__ModuleLoader__.load({
       return Math.max(CARD_CHROME_HEIGHT, Math.floor(usable * CARD_MAX_RATIO))
     }
 
-    function shouldKeepFocusWheel(body, event) {
-      if (event.ctrlKey || event.deltaY === 0) return false
-      return event.deltaY > 0
-        ? body.scrollTop + body.clientHeight < body.scrollHeight - 0.5
-        : body.scrollTop > 0.5
+    function focusWheelAction(body, event) {
+      if (event.ctrlKey || event.deltaY === 0) return 'pass'
+      if (event.deltaY > 0) {
+        // Downward stays owned by the card even at its bottom: never start the
+        // workspace tree from a downward wheel inside the task list.
+        return body.scrollTop + body.clientHeight < body.scrollHeight - 0.5 ? 'scroll' : 'hold'
+      }
+      // Upward is handed back to DSH once the card's own list is at its top,
+      // so the sidebar can continue up to its navigation/top.
+      return body.scrollTop > 0.5 ? 'scroll' : 'pass'
     }
 
     function sameFrame(left, right) {
@@ -1222,15 +1228,21 @@ window.__ModuleLoader__.load({
         const body = bodyRef.current
         if (body === null) return undefined
         // DSH's sidebar scroll hand-off listens for wheel events on the outer
-        // viewport and redirects them to the workspace tree. While Focus's
-        // list can still move in the wheel direction, keep the event from
-        // reaching that handler and let native scrolling move the inner list.
-        // At a boundary (or when the list does not overflow) pass it through,
-        // so there is no wheel dead zone over a short/exhausted Focus list.
+        // viewport and redirects them to the workspace tree. Downward wheels
+        // always belong to Focus: let the browser scroll the inner list while
+        // it can move, and hold (preventDefault) at its bottom so the tree
+        // never starts from a downward gesture inside the card. Upward wheels
+        // stay inner while scrollTop > 0; at the top they bubble to DSH and
+        // scroll the sidebar toward its own top. Ctrl+wheel zoom and zero
+        // delta pass untouched. overscroll-behavior:contain stops native
+        // remainder chaining at the bottom boundary.
         const keepWheelInCard = (event) => {
-          if (shouldKeepFocusWheel(event.currentTarget, event)) event.stopPropagation()
+          const action = focusWheelAction(event.currentTarget, event)
+          if (action === 'pass') return
+          event.stopPropagation()
+          if (action === 'hold') event.preventDefault()
         }
-        body.addEventListener('wheel', keepWheelInCard, { passive: true })
+        body.addEventListener('wheel', keepWheelInCard, { passive: false })
         return () => { body.removeEventListener('wheel', keepWheelInCard) }
       }, [bodyVisible])
       const hover = useRowHoverCard(bodyVisible)
@@ -1526,7 +1538,7 @@ window.__ModuleLoader__.load({
         writeCollapsed,
         measureFrame,
         focusCardHeightLimit,
-        shouldKeepFocusWheel,
+        focusWheelAction,
         CARD_MAX_RATIO,
         CARD_CHROME_HEIGHT,
         normalizeFocusPrefs,

@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.4 — 2026-12-24
+
+- Refined the wheel rule to be intentionally asymmetric. Downward wheels inside the Focus task list remain owned by Focus even after reaching its bottom: propagation stops, the bottom hold calls `preventDefault()`, and `overscroll-behavior: contain` stops native remainder chaining, so continuing to scroll down never starts the workspace tree.
+- Upward wheels stay in Focus while its list can move up; once it reaches the top, the event passes to DSH's sidebar hand-off so scrolling continues toward the top of the left sidebar.
+- Ctrl+wheel zoom, zero-delta/horizontal wheels and the stable one-third whole-sidebar height cap are unchanged.
+
 ## 0.2.3 — 2026-12-24
 
 - Fixed mouse wheels over the Focus task list: the sidebar's native scroll hand-off redirects wheel events from its viewport to the workspace tree. The Focus body now uses a passive native listener to stop propagation only while its own list can still move in the wheel direction, leaving browser-native scrolling inside the card intact. At the list's boundary, or when a short list does not overflow, events pass through to the outer workspace tree so there is no wheel dead zone.
