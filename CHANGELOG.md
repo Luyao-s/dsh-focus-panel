@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.3 — 2026-12-24
+
+- Fixed mouse wheels over the Focus task list: the sidebar's native scroll hand-off redirects wheel events from its viewport to the workspace tree. The Focus body now uses a passive native listener to stop propagation only while its own list can still move in the wheel direction, leaving browser-native scrolling inside the card intact. At the list's boundary, or when a short list does not overflow, events pass through to the outer workspace tree so there is no wheel dead zone.
+- Reduced the expanded card maximum height to about one third of the **whole left sidebar height** (measured from the stable sidebar column, so expanding, collapsing or scrolling upper sidebar content does not resize the card). A 46px header-preserving floor remains for very short windows. Task overflow scrolls inside the card.
+- Added tests for directional wheel ownership (including top/bottom boundaries, short lists and Ctrl+wheel), the one-third whole-sidebar height limit, and the tiny-window header floor.
+
 ## 0.2.2 — 2026-12-23
 
 - Fixed the dead documentation language switch inside the DSH plugin-details page. DSH deliberately drops relative and fragment-only Markdown links in its README renderer, so the Chinese and English documentation now live in the same host-rendered `README.md`.

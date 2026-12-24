@@ -25,6 +25,7 @@
   - **待查看**：有未读完成结果；失败结果单独标红。
 - **可选近期任务**：可在插件详情顶部开启「同时显示近期使用过的任务」，把最近 N 小时内更新过的其他普通任务单独列出；默认关闭，N 默认 `24`，可填 `1–720` 小时。
 - **空间不足仍可用**：窗口太矮时自动暂时收起任务列表，但保留 Focus 标题、总数和摘要；空间恢复后自动展开，不改变手动折叠偏好。
+- **卡片内滚动与约 1/3 高度上限**：展开后的 Focus 最大高度约为**整个左侧栏总高的 `1/3`**（极小窗口仍至少保留 Focus 标题）。高度取稳定的侧栏列，不会因左侧栏上部内容的展开、隐藏或滚动而变大变小。任务多时只在卡片任务区内出现滚动条；卡片内还有滚动余量时，滚轮只滚动这些任务。滚到任务列表的顶部/底部，或列表本来就不需要滚动时，滚轮照常交给外层工作区树，不会形成滚轮死区。
 - **原生样式悬浮卡**：Focus 行的悬浮卡使用原生 compact HoverCard 风格的深色卡片，显示完整标题、目录、相对时间与原生口径的状态列表；移入可继续阅读，点击可复制标题。不再使用浏览器 `title` 气泡。
 - **原生交互**：点任务调用 `uiWorkspace.openSession` 打开会话；右键（或聚焦后 `Shift+F10`）使用 DSH 原生会话菜单；不复制、不接管原树。
 - **界面语言跟随 DSH**：界面文字走 DSH 的 locale 服务；中文 DSH 显示中文，英文或其他语言环境通过 DSH 的语言回退链显示英文。插件不自行保存语言偏好；本页同时提供完整中文与英文说明，可用上方「说明文档」按钮跳转。
@@ -49,7 +50,7 @@ https://github.com/<owner>/dsh-focus-panel
 
 ### 从 Release 或本地目录安装
 
-下载 Releases 中的 `dsh-focus-panel-0.2.2.zip` 并解压，在 DSH 的 **插件 → 添加插件** 选择解压后的 `dsh-focus-panel` 目录；也可以直接选择本地 Git checkout。
+下载 Releases 中的 `dsh-focus-panel-0.2.3.zip` 并解压，在 DSH 的 **插件 → 添加插件** 选择解压后的 `dsh-focus-panel` 目录；也可以直接选择本地 Git checkout。
 
 安装后在插件页确认 **Focus** 已启用。安装、卸载不需要修改 Session、Workspace 数据库或手动编辑 profile 文件。
 
@@ -130,7 +131,7 @@ dsh-focus-panel/
 
 - UI 通过 `shell.overlay` 条目承载生命周期，但不向该层绘制固定卡片；实际使用 `ReactDOM.createPortal` 渲染到自己的 flex 宿主。宿主插在 `[data-sidebar-workspace-header]` 与 `[data-sidebar-list-area]` 之间，放在 `[data-sidebar-scrollport]` 的宽侧栏中。
 - 通过 `MutationObserver` 在宿主被重新渲染移走时插回自己的宿主；卸载时移除。未替换官方标题栏、工作区树、任务行或菜单。
-- `useFocusFrame` 只量可用高度用于紧凑降级，不监听 scroll；样式令牌来自 DSH 主题变量。
+- `useFocusFrame` 量整个左侧栏列高（不是 Workspace 标题下方剩余高度）并取约 `1/3` 作为卡片最大高度，同时用可得高度做紧凑降级；不监听 scroll；样式令牌来自 DSH 主题变量。卡片任务区用被动 `wheel` 监听：只有内层还能朝滚轮方向滚动时才停止传播，避开 DSH 侧栏的全局滚轮转交而保留浏览器原生内滚；在边界或没有溢出时事件透传给外层工作区树。
 - 依赖的 `data-sidebar-workspace-header`、`data-sidebar-list-area`、`data-sidebar-scrollport`、`.root` 的 flex 结构及若干客户端 hook 均可能随 DSH 更新改变。升级后若失效，请先读 [SECURITY.md](SECURITY.md) 的兼容性/反馈说明并附版本信息。
 - 设置区使用 `plugins.bundle.config` keyed slot；一条只作用于本包详情页的 CSS `order` 把配置排在 README 之前，不修改其他插件页面。
 - **未验证**：暗色主题视觉、真实重启后的偏好持久化、极小窗口自动紧凑的截图、点击悬浮卡复制后的真实剪贴板结果；离线测试覆盖了相应代码路径与约束。
@@ -176,6 +177,7 @@ An unofficial sidebar Focus panel for **DeepSeek Harness (DSH)**: it gathers ses
   - **Needs review**: unread completions; failed completions are marked separately in red.
 - **Optional recent tasks**: enable “Also show recently used tasks” at the top of the plugin details page to list other ordinary tasks updated within the last N hours. Disabled by default; N defaults to `24` and accepts `1–720` hours.
 - **Usable in tight space**: on very short windows Focus temporarily hides the task list but keeps its header, count, and summary. It restores automatically when space returns without changing the manual fold preference.
+- **In-card scrolling and a ~1/3 height cap**: the expanded Focus card is at most about `1/3` of the **whole left sidebar height** (a tiny window still keeps at least the Focus header). The cap is measured from the stable sidebar column, so expanding, collapsing or scrolling upper sidebar content does not make the card grow or shrink. With many tasks, a scrollbar appears only inside the card's task list. While the list still has room in the wheel direction, a wheel over the card scrolls only those tasks; at the list's top/bottom boundary, or when a short list does not overflow, the wheel passes normally to the outer workspace tree with no dead zone.
 - **Native-style hover card**: Focus rows show a dark compact HoverCard-style card with the full title, directory, relative time, and native-semantics status list. Move into the card to keep reading; click to copy the title. No browser `title` tooltip is used.
 - **Native interaction**: clicking a task calls `uiWorkspace.openSession`; right-click (or `Shift+F10` after focusing) uses DSH's own session menu. The native tree is neither copied nor taken over.
 - **UI language follows DSH**: visible text goes through DSH's locale service. A Chinese DSH gets the Chinese UI; English and other language environments resolve to English through DSH's language fallback chain. The plugin stores no language preference of its own. This same page includes both the complete Chinese and English documentation; use the Documentation buttons above to jump between them.
@@ -200,7 +202,7 @@ https://github.com/<owner>/dsh-focus-panel
 
 ### From a Release or a local checkout
 
-Download and extract `dsh-focus-panel-0.2.2.zip` from Releases, then choose the extracted `dsh-focus-panel` directory in **Plugins → Add plugin**. You can also select a local Git checkout.
+Download and extract `dsh-focus-panel-0.2.3.zip` from Releases, then choose the extracted `dsh-focus-panel` directory in **Plugins → Add plugin**. You can also select a local Git checkout.
 
 Confirm that **Focus** is enabled on the Plugins page. Installing or removing it does not require editing Session or Workspace databases or hand-editing profile files.
 
@@ -281,7 +283,7 @@ dsh-focus-panel/
 
 - The `shell.overlay` entry hosts the component lifecycle, but paints no fixed card there. A `ReactDOM.createPortal` renders into an owned flex host inserted between `[data-sidebar-workspace-header]` and `[data-sidebar-list-area]`, inside the wide `[data-sidebar-scrollport]`.
 - A `MutationObserver` reinserts the owned host if a re-render removes it; unmount removes it. Official headers, workspace tree rows, and menus are not replaced.
-- `useFocusFrame` only measures available height for the compact fallback; it does not listen to scroll. Colors come from DSH theme variables.
+- `useFocusFrame` measures the whole sidebar column height (not the remaining room below the Workspace toolbar) for the ~`1/3` card cap, plus available height for compact fallback; it does not listen to scroll. Colors come from DSH theme variables. The card's task area uses a passive native wheel listener: it stops propagation only when the inner list can still move in that direction, bypassing DSH's sidebar-wide wheel hand-off so native inner scrolling works. At a boundary or without overflow, events pass through to the outer workspace tree.
 - The dependency on `data-sidebar-workspace-header`, `data-sidebar-list-area`, `data-sidebar-scrollport`, the `.root` flex structure, and several Client hooks may change with DSH updates. If Focus stops working after an upgrade, read the compatibility notes in [SECURITY.md](SECURITY.md) and report the version with sanitized symptoms.
 - Settings use the keyed `plugins.bundle.config` slot. One CSS `order` scoped only to this package's details page puts the settings before the README without touching other plugin pages.
 - **Not visually verified**: dark theme appearance, preference persistence after a real app restart, a screenshot of auto-compact at an extremely small window height, and the real clipboard result after clicking the hover card. Offline tests cover the corresponding code paths and constraints.

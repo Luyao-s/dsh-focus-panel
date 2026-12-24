@@ -908,13 +908,41 @@ window.__ModuleLoader__.load({
       // the low-space compact fallback. Scrolling rows no longer re-renders JS.
       const top = header.getBoundingClientRect().bottom
       const bottom = Math.min(rect.bottom, window.innerHeight)
-      return { availableHeight: Math.max(0, Math.floor(bottom - top)) }
+      // Use the whole sidebar column for the size budget. Its height is stable
+      // while navigation/panels above Workspaces expand, collapse or scroll
+      // away; scrollport/header-relative heights would change with them.
+      const sidebar = scrollport.parentElement?.parentElement
+      const measuredSidebarHeight = sidebar?.getBoundingClientRect?.().height
+      const sidebarHeight = Number.isFinite(measuredSidebarHeight) && measuredSidebarHeight > 0
+        ? Math.floor(measuredSidebarHeight)
+        : Math.floor(window.innerHeight)
+      return {
+        availableHeight: Math.max(0, Math.floor(bottom - top)),
+        sidebarHeight,
+      }
+    }
+
+    // Keep the expanded card near one third of the WHOLE sidebar height.
+    // The small floor preserves the Focus header when the window is extremely short.
+    const CARD_MAX_RATIO = 1 / 3
+    const CARD_CHROME_HEIGHT = 46
+    function focusCardHeightLimit(sidebarHeight) {
+      const usable = Number.isFinite(sidebarHeight) ? Math.max(0, sidebarHeight) : 0
+      return Math.max(CARD_CHROME_HEIGHT, Math.floor(usable * CARD_MAX_RATIO))
+    }
+
+    function shouldKeepFocusWheel(body, event) {
+      if (event.ctrlKey || event.deltaY === 0) return false
+      return event.deltaY > 0
+        ? body.scrollTop + body.clientHeight < body.scrollHeight - 0.5
+        : body.scrollTop > 0.5
     }
 
     function sameFrame(left, right) {
       if (left === right) return true
       return left !== null && right !== null
         && left.availableHeight === right.availableHeight
+        && left.sidebarHeight === right.sidebarHeight
     }
 
     function useFocusFrame() {
@@ -1168,6 +1196,8 @@ window.__ModuleLoader__.load({
       const [now, setNow] = React.useState(() => Date.now())
       const frame = useFocusFrame()
       const host = useWorkspaceFocusHost()
+      const bodyRef = React.useRef(null)
+
       React.useEffect(() => {
         const timer = window.setInterval(() => { setNow(Date.now()) }, 60000)
         return () => { window.clearInterval(timer) }
@@ -1184,9 +1214,25 @@ window.__ModuleLoader__.load({
         [sessions, statuses, workspaces, prefs.includeRecent, prefs.recentHours, now],
       )
       const counts = summarizeFocus(items)
-      const bodyBudget = frame === null ? 0 : Math.max(0, frame.availableHeight - 46)
+      const cardMaxHeight = frame === null ? 0 : focusCardHeightLimit(frame.sidebarHeight)
+      const bodyBudget = frame === null ? 0 : Math.max(0, cardMaxHeight - CARD_CHROME_HEIGHT)
       const autoCompact = !collapsed && bodyBudget < 24
       const bodyVisible = !collapsed && !autoCompact
+      React.useEffect(() => {
+        const body = bodyRef.current
+        if (body === null) return undefined
+        // DSH's sidebar scroll hand-off listens for wheel events on the outer
+        // viewport and redirects them to the workspace tree. While Focus's
+        // list can still move in the wheel direction, keep the event from
+        // reaching that handler and let native scrolling move the inner list.
+        // At a boundary (or when the list does not overflow) pass it through,
+        // so there is no wheel dead zone over a short/exhausted Focus list.
+        const keepWheelInCard = (event) => {
+          if (shouldKeepFocusWheel(event.currentTarget, event)) event.stopPropagation()
+        }
+        body.addEventListener('wheel', keepWheelInCard, { passive: true })
+        return () => { body.removeEventListener('wheel', keepWheelInCard) }
+      }, [bodyVisible])
       const hover = useRowHoverCard(bodyVisible)
       React.useEffect(() => {
         if (hover.hoveredId !== null && !items.some(item => item.id === hover.hoveredId)) hover.close()
@@ -1248,12 +1294,11 @@ window.__ModuleLoader__.load({
           t('section.recent', { hours: prefs.recentHours })))
         rows.push(...recentItems.map(makeRow))
       }
-      const bodyCap = prefs.includeRecent ? 320 : 232
-
       const body = bodyVisible
         ? h('div', {
           className: 'dsh-focus-body',
-          style: { maxHeight: Math.min(bodyCap, bodyBudget) },
+          ref: bodyRef,
+          style: { maxHeight: bodyBudget },
         },
         rows.length > 0
           ? rows
@@ -1294,7 +1339,7 @@ window.__ModuleLoader__.load({
         h('section', {
           key: 'panel',
           className: 'dsh-focus-root dsh-focus-card',
-          style: { maxHeight: frame.availableHeight },
+          style: { maxHeight: cardMaxHeight },
           'data-dsh-focus': '',
           'aria-label': t('aria.label', { summary }),
         },
@@ -1480,6 +1525,10 @@ window.__ModuleLoader__.load({
         readCollapsed,
         writeCollapsed,
         measureFrame,
+        focusCardHeightLimit,
+        shouldKeepFocusWheel,
+        CARD_MAX_RATIO,
+        CARD_CHROME_HEIGHT,
         normalizeFocusPrefs,
         readFocusPrefs,
         writeFocusPrefs,

@@ -27,6 +27,8 @@ const {
   subscribeFocusPrefs, dictionaries, SETTINGS_KEY, DEFAULT_FOCUS_PREFS,
   relativeTime, formatHoverTime, nativeHoverStatuses,
   findDocumentationHeading, DOCUMENTATION_HEADINGS,
+  focusCardHeightLimit, CARD_MAX_RATIO, CARD_CHROME_HEIGHT,
+  shouldKeepFocusWheel,
 } = moduleApi.__test
 
 const base = (id, extra = {}) => ({
@@ -385,9 +387,8 @@ updateFocusPrefs({ recentHours: 6 })
 assert.equal(getFocusPrefs().recentHours, 6, 'an unavailable storage area still keeps the live preference in memory')
 storageThrows = false
 
-// Geometry: the overlay is anchored to the documented sidebar scrollport and
-// the bottom of the workspace toolbar. Space is reserved inside the inner list,
-// so the header and Focus remain visible while only rows scroll underneath.
+// Geometry measurement: keep the header-relative room for diagnostics, but use
+// the WHOLE sidebar column height for Focus's maximum card height.
 const workspaceHeader = { getBoundingClientRect: () => ({ bottom: 310 }) }
 const port = {
   getBoundingClientRect: () => ({ left: 0, top: 200, width: 460, height: 500, bottom: 700 }),
@@ -396,14 +397,24 @@ const port = {
 sandbox.window.innerWidth = 1000
 sandbox.window.innerHeight = 800
 sandbox.document = { querySelector: () => port }
-assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 390 })
+assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 390, sidebarHeight: 800 })
 workspaceHeader.getBoundingClientRect = () => ({ bottom: 150 })
-assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 550 })
+assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 550, sidebarHeight: 800 })
 workspaceHeader.getBoundingClientRect = () => ({ bottom: 310 })
 // Limited height still reports room for the compact fallback instead of hiding.
 sandbox.window.innerHeight = 330
-assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 20 })
+assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 20, sidebarHeight: 330 })
 sandbox.window.innerHeight = 800
+// The real DOM exposes the scrollArea as the sidebar root's grandchild. Header
+// movement or top-panel expansion changes availableHeight but must not change
+// the sidebar-wide one-third size basis.
+const stableSidebarHeight = 960
+port.parentElement = { parentElement: { getBoundingClientRect: () => ({ height: stableSidebarHeight }) } }
+assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 390, sidebarHeight: 960 })
+workspaceHeader.getBoundingClientRect = () => ({ bottom: 100 })
+assert.deepEqual(JSON.parse(JSON.stringify(measureFrame())), { availableHeight: 600, sidebarHeight: 960 })
+workspaceHeader.getBoundingClientRect = () => ({ bottom: 310 })
+delete port.parentElement
 port.querySelector = () => null
 assert.equal(measureFrame(), null)
 port.getBoundingClientRect = () => ({ left: 0, top: 200, width: 56, height: 500, bottom: 700 })
@@ -411,10 +422,37 @@ assert.equal(measureFrame(), null)
 sandbox.document = { querySelector: () => null }
 assert.equal(measureFrame(), null)
 
+// Card height budget: about one third of the whole left sidebar, while a tiny
+// window keeps at least a usable Focus header.
+assert.equal(CARD_MAX_RATIO, 1 / 3)
+assert.equal(CARD_CHROME_HEIGHT, 46)
+assert.equal(focusCardHeightLimit(900), 300)
+assert.equal(focusCardHeightLimit(1328), 442)
+assert.equal(focusCardHeightLimit(600), 200)
+assert.equal(focusCardHeightLimit(390), 130)
+assert.equal(focusCardHeightLimit(120), 46, 'the small floor preserves the Focus header')
+assert.equal(focusCardHeightLimit(0), 46)
+assert.equal(focusCardHeightLimit(-10), 46)
+assert.equal(focusCardHeightLimit(NaN), 46)
+
+// Wheel ownership: only claim a wheel while the inner list can still move in
+// that direction. At its top/bottom boundary, or when there is no overflow,
+// let DSH's scroll hand-off move the outer workspace tree normally.
+const wheelBody = (scrollTop, clientHeight = 100, scrollHeight = 300) => ({ scrollTop, clientHeight, scrollHeight })
+assert.equal(shouldKeepFocusWheel(wheelBody(0), { deltaY: 10, ctrlKey: false }), true)
+assert.equal(shouldKeepFocusWheel(wheelBody(100), { deltaY: 10, ctrlKey: false }), true)
+assert.equal(shouldKeepFocusWheel(wheelBody(200), { deltaY: 10, ctrlKey: false }), false, 'at bottom, let the outer tree scroll')
+assert.equal(shouldKeepFocusWheel(wheelBody(200), { deltaY: -10, ctrlKey: false }), true)
+assert.equal(shouldKeepFocusWheel(wheelBody(100), { deltaY: -10, ctrlKey: false }), true)
+assert.equal(shouldKeepFocusWheel(wheelBody(0), { deltaY: -10, ctrlKey: false }), false, 'at top, let the outer tree scroll')
+assert.equal(shouldKeepFocusWheel(wheelBody(0, 100, 100), { deltaY: 10, ctrlKey: false }), false, 'no inner overflow means no trap')
+assert.equal(shouldKeepFocusWheel(wheelBody(50), { deltaY: 10, ctrlKey: true }), false, 'preserve Ctrl+wheel zoom')
+assert.equal(shouldKeepFocusWheel(wheelBody(50), { deltaY: 0, ctrlKey: false }), false, 'horizontal wheels stay native')
+
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 assert.equal(manifest.name, moduleDefinition.id)
 assert.equal(manifest.name, 'dsh-focus-panel')
-assert.equal(manifest.version, '0.2.2')
+assert.equal(manifest.version, '0.2.3')
 assert.equal(manifest.private, true, 'npm publishing stays opt-in until explicitly prepared')
 assert.equal(manifest.license, 'MIT')
 assert.equal(manifest.engines.dsh, '^0.3.0-rc.4')
@@ -425,6 +463,12 @@ const cardRule = source.match(/\.dsh-focus-card \{[\s\S]*?\n      \}/)?.[0] ?? '
 assert.ok(cardRule.length > 0)
 assert.doesNotMatch(cardRule, /box-shadow:/, 'card has a solid outline rather than a shadow')
 assert.match(source, /\.dsh-focus-title \{[\s\S]*?font-size: 14px;[\s\S]*?line-height: 20px;/, 'title uses the native workspace row type size')
+assert.match(source, /\.dsh-focus-body \{[\s\S]*?overflow-y: auto;[\s\S]*?padding: 4px;/, 'the card body is the inner vertical scroller')
+assert.match(source, /body\.addEventListener\('wheel', keepWheelInCard, \{ passive: true \}\)/, 'Focus shadows DSH sidebar scroll hand-off only with a passive native listener')
+assert.match(source, /const keepWheelInCard = \(event\) => \{[\s\S]*?if \(shouldKeepFocusWheel\(event\.currentTarget, event\)\) event\.stopPropagation\(\)/, 'wheel propagation is stopped only while the inner list can consume the direction')
+assert.match(source, /At a boundary \(or when the list does not overflow\) pass it through/, 'boundary and short-list wheel events return to the outer tree without a dead zone')
+assert.match(source, /body\.removeEventListener\('wheel', keepWheelInCard\)/, 'the wheel boundary is cleaned up when the body unmounts or collapses')
+assert.match(source, /className: 'dsh-focus-body',[\s\S]*?ref: bodyRef,/, 'the wheel boundary attaches to the actual Focus scroller')
 assert.match(source, /const ReactDOM = require\('react-dom'\)/, 'the in-flow host uses the host-provided ReactDOM portal')
 assert.match(source, /\.dsh-focus-host \{[\s\S]*?flex: none;[\s\S]*?margin: 0 8px 4px;/, 'Focus host is a real flex child directly below the workspace header')
 assert.match(source, /parent\.insertBefore\(node, listArea\)/, 'the host is inserted before the native task scroller')
@@ -441,7 +485,12 @@ assert.match(source, /className: 'dsh-focus-docs-actions'/, 'settings render rea
 assert.match(source, /onClick: \(\) => \{ jumpToDocumentation\('zh'\) \}/, 'Chinese docs button scrolls to the Chinese heading')
 assert.match(source, /onClick: \(\) => \{ jumpToDocumentation\('en'\) \}/, 'English docs button scrolls to the English heading')
 assert.match(source, /heading\.scrollIntoView\(\{ block: 'start', behavior: 'auto' \}\)/, 'documentation navigation works inside the current plugin-details DOM')
-assert.match(source, /maxHeight: frame\.availableHeight/, 'vertical overflow limits the card instead of hiding it')
+assert.match(source, /const cardMaxHeight = frame === null \? 0 : focusCardHeightLimit\(frame\.sidebarHeight\)/, 'the expanded card is limited to about one third of the whole sidebar height')
+assert.match(source, /const measuredSidebarHeight = sidebar\?\.getBoundingClientRect\?\.\(\).height/, 'the cap is measured from the stable sidebar column, not the workspace list area')
+assert.match(source, /sidebarHeight,/, 'the measured whole-sidebar height is part of the frame state')
+assert.doesNotMatch(source, /const bodyCap =/, 'the old includeRecent-dependent cap no longer overrides the one-third limit')
+assert.match(source, /style: \{ maxHeight: cardMaxHeight \}/, 'the card root uses the one-third maximum height')
+assert.match(source, /const bodyBudget = frame === null \? 0 : Math\.max\(0, cardMaxHeight - CARD_CHROME_HEIGHT\)/, 'the body budget is derived from the new card cap')
 assert.match(source, /autoCompact = !collapsed && bodyBudget < 24/, 'tight vertical space falls back to a header-only card')
 assert.match(source, /\.dsh-focus-hovercard \{[\s\S]*?width: 244px;[\s\S]*?padding: 12px 16px;[\s\S]*?background: var\(--dsw-alias-hovercard-bg\);/, 'Focus hover card copies the native compact card geometry and surface')
 assert.match(source, /\.dsh-focus-hover-title \{[\s\S]*?color: var\(--dsw-alias-hovercard-label-primary\);[\s\S]*?font-size: 14px;[\s\S]*?line-height: 20px;/, 'Focus hover card uses native title typography')
