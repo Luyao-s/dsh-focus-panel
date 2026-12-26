@@ -1,0 +1,32 @@
+name: Feature request
+description: Suggest a focused improvement or a new workflow for Focus.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the task or workflow rather than private task content. Focus is an unofficial community plugin and does not modify DSH's on-disk data.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: If you have a layout or interaction in mind, describe it with fictional task titles.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional. Mention any workaround or alternative design.
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH Desktop version
+      placeholder: "0.3.0-rc.5"

@@ -6,6 +6,7 @@ All notable changes to this project are documented here.
 
 - Verified the unchanged 0.2.5 runtime on **DSH Desktop `0.3.0-rc.5`** after updating from `0.3.0-rc.4`. Focus loaded automatically from the existing profile, showed the correct one running and two recent tasks, collapsed from 294px to a 48px header and expanded back to 294px with rows intact. The running marker still used the native `StateDot`; its pixels changed between two frames about 430ms apart while a static control region did not. The complete offline test suite passed. No runtime code changes were required for rc.5.
 - Updated the README and SECURITY compatibility statements to list `0.3.0-rc.4` and `0.3.0-rc.5` as tested, and updated the README download names to `0.2.6`. The manifest keeps `engines.dsh: ^0.3.0-rc.4`, whose range already covers rc.5; other versions remain unverified.
+- Added original storefront artwork for community directory discovery: a 180×180 RGBA PNG focus-reticle/task-sheet icon (inspired by the supplied small reference, redrawn at high resolution) and a 1280×640 dark social preview card. README now shows the icon and a quick-start link above the detailed documentation; both assets are included in the package file list and checked by the offline tests. No runtime code changed.
 
 ## 0.2.5 — 2026-12-26
 

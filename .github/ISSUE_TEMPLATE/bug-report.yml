@@ -1,0 +1,62 @@
+name: Bug report
+description: Report a reproducible problem with Focus. Use fictional titles and remove credentials or private task data.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Focus. Please use fictional task titles and never attach your profile, session database, logs, API keys, or credentials. Screenshots must be sanitized.
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH Desktop version
+      description: The version shown by DSH Help/About, for example 0.3.0-rc.5.
+      placeholder: "0.3.0-rc.5"
+    validations:
+      required: true
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Focus version
+      description: The version shown on the Focus plugin details page or in package.json.
+      placeholder: "0.2.6"
+    validations:
+      required: true
+  - type: dropdown
+    id: operating-system
+    attributes:
+      label: Operating system
+      options:
+        - Windows
+        - macOS
+        - Linux
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+      description: Describe the visible symptom using fictional task names.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open DSH with ...
+        2. Expand or click ...
+        3. Observe ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues for the same symptom.
+          required: true
+        - label: I removed credentials, private task titles, local paths, and other sensitive data from this report.
+          required: true

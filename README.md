@@ -1,5 +1,9 @@
 # Focus · dsh-focus-panel
 
+<p align="center">
+  <img src="assets/icon-180.png" width="112" height="112" alt="Focus icon：四角聚焦框、浅灰任务卡片与橙色关注点">
+</p>
+
 **中文说明**（完整 English documentation 在下文；也可用上方「说明文档」按钮跳转）
 
 ## 中文说明
@@ -9,6 +13,8 @@
 > **⚠️ 非官方社区插件，不是 DeepSeek 官方发布，也不受 DeepSeek 支持或背书。**
 >
 > 插件使用 DSH 客户端内部钩子与 DOM 标记，不是稳定的公开接口。已在 **DSH Desktop `0.3.0-rc.4` 与 `0.3.0-rc.5`** 上实测通过；其他版本，尤其是尚未验证的后续版本，可能不兼容。软件按 **“AS IS”** 提供，不附带任何明示或默示担保；安装、使用或修改前请阅读 [免责声明](#免责声明与兼容性边界) 与 [安全说明](SECURITY.md)。使用风险由你自行承担。
+
+> **快速开始**：在 [Releases](https://github.com/Luyao-s/dsh-focus-panel/releases/tag/v0.2.6) 下载 `dsh-focus-panel-0.2.6.zip` 并解压，然后在 DSH 的 **插件 → 添加插件** 选择解压目录。也可以用 CLI：`dsh plugin --profile desktop add github:Luyao-s/dsh-focus-panel`。
 
 ![脱敏示意预览：Focus 在工作区标题下方，右侧为虚构任务的悬浮卡示意](docs/preview.svg)
 
@@ -163,6 +169,8 @@ An unofficial sidebar Focus panel for **DeepSeek Harness (DSH)**: it gathers ses
 > **⚠️ Unofficial community plugin. Not a DeepSeek release and not supported or endorsed by DeepSeek.**
 >
 > The plugin relies on DSH client internals and DOM markers rather than a frozen public API. It has been tested on **DSH Desktop `0.3.0-rc.4` and `0.3.0-rc.5`**; other versions, especially unverified future releases, may not work. The software is provided **“AS IS”**, without warranties of any kind. Read the [disclaimer and compatibility boundaries](#disclaimer-and-compatibility-boundaries) and [SECURITY.md](SECURITY.md) before installing, using, or modifying it. You use it at your own risk.
+
+> **Quick start**: download `dsh-focus-panel-0.2.6.zip` from [Releases](https://github.com/Luyao-s/dsh-focus-panel/releases/tag/v0.2.6), extract it, then choose the extracted folder in DSH's **Plugins → Add plugin**. Or run `dsh plugin --profile desktop add github:Luyao-s/dsh-focus-panel`.
 
 ![Sanitized schematic preview: Focus below the Workspace toolbar with a fictional hover card on the right](docs/preview.en.svg)
 

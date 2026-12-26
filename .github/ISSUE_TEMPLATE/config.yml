@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Compatibility, privacy, and security notes
+    url: https://github.com/Luyao-s/dsh-focus-panel/blob/main/SECURITY.md
+    about: Read the supported versions and privacy boundaries before reporting a problem. Do not publish sensitive details.
+  - name: Installation and usage documentation
+    url: https://github.com/Luyao-s/dsh-focus-panel#readme
+    about: Check the bilingual README for installation, behavior, and uninstall steps.
