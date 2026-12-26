@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## Unreleased — demo media
+
+- Added a fully synthetic 18-second product demo in the visual language of the README schematic: problem hook, Focus expansion, native-style hover card and open-session click, one-click fold, and a call-to-action end card. No real DSH window, session, task title, directory, or recording is used; the interface carries “脱敏示意 · 非截图 · 名称均为虚构” throughout and uses the current official DSH whale / `deepseek` / `HARNESS` brand lockup for compatibility identification.
+- Refined the demo's hover scene so the dark hover card opens directly beside the hovered task row at the sidebar edge, with its top aligned to that row like a native anchored popover, instead of floating in the lower-right main pane. Re-rendered the GIF, MP4, and poster; no change to duration, runtime plugin code, or compatibility range.
+- Published `docs/demo.gif` (1280×720, 12 fps, 216 frames, looping), `docs/demo.mp4` (1920×1080, 24 fps, 432 frames, H.264 High/yuv420p/BT.709, 18.000 s, silent), and `docs/demo-poster.png` (1920×1080). Typography is readable in the MP4 when downscaled to 1280×720. Runtime code and compatibility range are unchanged; package `files` now includes the animation assets.
+
 ## 0.2.6 — 2026-12-26
 
 - Verified the unchanged 0.2.5 runtime on **DSH Desktop `0.3.0-rc.5`** after updating from `0.3.0-rc.4`. Focus loaded automatically from the existing profile, showed the correct one running and two recent tasks, collapsed from 294px to a 48px header and expanded back to 294px with rows intact. The running marker still used the native `StateDot`; its pixels changed between two frames about 430ms apart while a static control region did not. The complete offline test suite passed. No runtime code changes were required for rc.5.

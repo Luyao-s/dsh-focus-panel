@@ -4,6 +4,12 @@
   <img src="assets/icon-180.png" width="112" height="112" alt="Focus icon：四角聚焦框、浅灰任务卡片与橙色关注点">
 </p>
 
+**18 秒动态演示 · 全合成示意 · 循环播放**
+
+![Focus 动态演示：展开 Focus、悬浮查看原生风格卡片并打开会话、一键折叠；全部任务名和内容均为虚构](docs/demo.gif)
+
+*18 秒全合成动画，无真实屏幕录制、无音频；左上角采用当前 DSH 官方品牌标识，任务名称、目录、状态内容均为虚构。[观看或下载 1080p 短视频（MP4）](https://github.com/Luyao-s/dsh-focus-panel/blob/main/docs/demo.mp4) · [查看 1920×1080 海报](https://github.com/Luyao-s/dsh-focus-panel/blob/main/docs/demo-poster.png)*
+
 **中文说明**（完整 English documentation 在下文；也可用上方「说明文档」按钮跳转）
 
 ## 中文说明

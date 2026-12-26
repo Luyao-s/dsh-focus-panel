@@ -42,6 +42,8 @@
     "CONTRIBUTING.md",
     "THIRD_PARTY_NOTICES.md",
     "docs/*.png",
+    "docs/*.gif",
+    "docs/*.mp4",
     "docs/*.svg",
     "tests"
   ],
