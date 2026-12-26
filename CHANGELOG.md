@@ -2,6 +2,11 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.6 — 2026-12-26
+
+- Verified the unchanged 0.2.5 runtime on **DSH Desktop `0.3.0-rc.5`** after updating from `0.3.0-rc.4`. Focus loaded automatically from the existing profile, showed the correct one running and two recent tasks, collapsed from 294px to a 48px header and expanded back to 294px with rows intact. The running marker still used the native `StateDot`; its pixels changed between two frames about 430ms apart while a static control region did not. The complete offline test suite passed. No runtime code changes were required for rc.5.
+- Updated the README and SECURITY compatibility statements to list `0.3.0-rc.4` and `0.3.0-rc.5` as tested, and updated the README download names to `0.2.6`. The manifest keeps `engines.dsh: ^0.3.0-rc.4`, whose range already covers rc.5; other versions remain unverified.
+
 ## 0.2.5 — 2026-12-26
 
 - Replaced the simplified single-border spinner with DSH's actual exported native `StateDot` component from the already-loaded shared baseline `@deepseek-ai/dsh-client-ui-primitives/client`, so running Focus task and hover-card statuses now share native visuals, palette, phase clock and animation changes automatically. A faithful independent DOM/CSS `OngoingLoader` fallback remains if that internal export is removed or renamed, avoiding total plugin failure on a future host update.

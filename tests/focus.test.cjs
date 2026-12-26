@@ -499,7 +499,7 @@ assert.match(source, /\.dsh-focus-dot::after \{[\s\S]*?inset: 20%;[\s\S]*?corner
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 assert.equal(manifest.name, moduleDefinition.id)
 assert.equal(manifest.name, 'dsh-focus-panel')
-assert.equal(manifest.version, '0.2.5')
+assert.equal(manifest.version, '0.2.6')
 assert.equal(manifest.private, true, 'npm publishing stays opt-in until explicitly prepared')
 assert.equal(manifest.license, 'MIT')
 assert.equal(manifest.repository.url, 'git+https://github.com/Luyao-s/dsh-focus-panel.git')
@@ -564,6 +564,8 @@ for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/zh.json
   assert.equal(fs.existsSync(path.join(root, file)), true, `${file} must exist`)
 }
 const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
+assert.match(readme, /0\.3\.0-rc\.4.*0\.3\.0-rc\.5/, 'README lists both tested DSH Desktop versions')
+assert.match(readme, /dsh-focus-panel-0\.2\.6\.zip/, 'README download points at the compatible patch release')
 assert.match(readme, /非官方社区插件/, 'Chinese README carries the unofficial disclaimer')
 assert.doesNotMatch(readme, /<owner>/, 'published README has no owner placeholder')
 assert.match(readme, /github:Luyao-s\/dsh-focus-panel/, 'published README uses the real GitHub repository')
