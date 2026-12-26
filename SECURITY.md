@@ -2,7 +2,7 @@
 
 ## Reporting
 
-Once this repository is hosted on GitHub, please report a security or privacy issue through the repository's **Security → Report a vulnerability** private channel, or open a minimal public issue without sensitive details and ask the maintainer how to contact you.
+Please report a security or privacy issue through this repository's **Security → Report a vulnerability** private channel, or open a minimal public issue without sensitive details and ask the maintainer how to contact you.
 
 Do **not** include real session contents, personal paths, access tokens, cookies, API keys, or private attachments in a public issue. Use synthetic data and redact logs.
 

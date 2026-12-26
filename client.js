@@ -17,6 +17,15 @@ window.__ModuleLoader__.load({
     const React = require('react')
     const ReactDOM = require('react-dom')
     const h = React.createElement
+    let NativeStateDot = null
+    try {
+      const primitives = require('@deepseek-ai/dsh-client-ui-primitives/client')
+      if (primitives && typeof primitives.StateDot === 'function') NativeStateDot = primitives.StateDot
+    } catch {
+      // DSH's UI primitives are an internal, non-contractual surface. If an
+      // upgrade removes/renames that export, keep our faithful OngoingLoader
+      // fallback below instead of failing the whole Focus plugin.
+    }
 
     const NS = 'dsh-focus'
     const STORAGE_KEY = 'dsh-focus.collapsed.v1'
@@ -256,7 +265,7 @@ window.__ModuleLoader__.load({
         appearance: none;
         display: flex;
         align-items: flex-start;
-        gap: 7px;
+        gap: 6px;
         width: 100%;
         min-width: 0;
         margin: 0;
@@ -283,30 +292,108 @@ window.__ModuleLoader__.load({
         align-items: center;
         justify-content: center;
         flex: none;
-        width: 18px;
-        height: 18px;
+        width: 16px;
+        height: 20px;
       }
       .dsh-focus-dot {
+        position: relative;
         display: inline-block;
-        width: 7px;
-        height: 7px;
         flex: none;
+        width: 10px;
+        height: 10px;
+      }
+      .dsh-focus-dot::after {
+        content: '';
+        position: absolute;
+        inset: 20%;
         border-radius: 50%;
+        corner-shape: round;
         background: currentColor;
       }
       .dsh-focus-dot[data-state='done'] { color: var(--dsw-alias-state-success-primary); }
       .dsh-focus-dot[data-state='warning'] { color: var(--dsw-alias-state-warn-primary); }
       .dsh-focus-dot[data-state='error'] { color: var(--dsw-alias-state-error-primary); }
       .dsh-focus-dot[data-state='recent'] { color: var(--dsw-alias-state-idle-primary); }
-      .dsh-focus-spinner {
+      /*
+       * Same ongoing-loader glyph as DSH's StateDot/OngoingLoader: a quiet
+       * 14px track behind a rotating glyph whose two clipped half-ring arcs
+       * breathe open and closed. All three animations are 1.5s transforms on
+       * compositor-driven layers; a shared negative phase aligns new loaders.
+       * Edge controls the native stroke/inset proportions (edge/12, edge/16).
+       */
+      .dsh-focus-loader {
+        position: relative;
         display: inline-block;
-        width: 13px;
-        height: 13px;
         flex: none;
-        border: 1.5px solid color-mix(in srgb, var(--dsw-alias-label-secondary) 28%, transparent);
-        border-top-color: var(--dsw-alias-label-secondary);
+        color: var(--dsw-alias-label-tertiary);
+      }
+      .dsh-focus-loader-track,
+      .dsh-focus-loader-arc {
+        position: absolute;
+        box-sizing: border-box;
+        border: var(--dsh-focus-loader-stroke) solid currentColor;
         border-radius: 50%;
-        animation: dsh-focus-spin 1.1s linear infinite;
+        corner-shape: round;
+      }
+      .dsh-focus-loader-track {
+        inset: var(--dsh-focus-loader-inset);
+        opacity: 0.25;
+      }
+      .dsh-focus-loader-rotor {
+        position: absolute;
+        inset: 0;
+        animation: dsh-focus-loader-rotate 1.5s linear infinite;
+        animation-delay: var(--dsh-focus-loader-phase, 0ms);
+        will-change: transform;
+      }
+      .dsh-focus-loader-clip {
+        position: absolute;
+        top: 0;
+        width: 50%;
+        height: 100%;
+        overflow: hidden;
+      }
+      .dsh-focus-loader-clip[data-side='left'] { left: 0; }
+      .dsh-focus-loader-clip[data-side='right'] { right: 0; }
+      .dsh-focus-loader-arc {
+        top: var(--dsh-focus-loader-inset);
+        width: calc(200% - 2 * var(--dsh-focus-loader-inset));
+        height: calc(100% - 2 * var(--dsh-focus-loader-inset));
+        forced-color-adjust: none;
+        will-change: transform;
+      }
+      .dsh-focus-loader-clip[data-side='left'] .dsh-focus-loader-arc {
+        left: var(--dsh-focus-loader-inset);
+        border-color: currentColor transparent transparent currentColor;
+        transform: rotate(81deg);
+        animation: dsh-focus-loader-breathe-left 1.5s ease-in-out infinite;
+        animation-delay: var(--dsh-focus-loader-phase, 0ms);
+      }
+      .dsh-focus-loader-clip[data-side='right'] .dsh-focus-loader-arc {
+        right: var(--dsh-focus-loader-inset);
+        border-color: currentColor currentColor transparent transparent;
+        transform: rotate(-81deg);
+        animation: dsh-focus-loader-breathe-right 1.5s ease-in-out infinite;
+        animation-delay: var(--dsh-focus-loader-phase, 0ms);
+      }
+      @keyframes dsh-focus-loader-rotate {
+        to { transform: rotate(360deg); }
+      }
+      @keyframes dsh-focus-loader-breathe-left {
+        0%, 100% { transform: rotate(99deg); }
+        50% { transform: rotate(62.5deg); }
+      }
+      @keyframes dsh-focus-loader-breathe-right {
+        0%, 100% { transform: rotate(-99deg); }
+        50% { transform: rotate(-62.5deg); }
+      }
+      @media (forced-colors: active) {
+        .dsh-focus-loader-clip[data-side='left'] .dsh-focus-loader-arc {
+          border-color: CanvasText transparent transparent CanvasText;
+        }
+        .dsh-focus-loader-clip[data-side='right'] .dsh-focus-loader-arc {
+          border-color: CanvasText CanvasText transparent transparent;
+        }
       }
       .dsh-focus-main {
         display: flex;
@@ -442,22 +529,13 @@ window.__ModuleLoader__.load({
         position: absolute;
         inset: 20%;
         border-radius: 50%;
+        corner-shape: round;
         background: currentColor;
       }
       .dsh-focus-hover-dot[data-state='done'] { color: var(--dsw-alias-state-success-primary); }
       .dsh-focus-hover-dot[data-state='warning'] { color: var(--dsw-alias-state-warn-primary); }
       .dsh-focus-hover-dot[data-state='error'] { color: var(--dsw-alias-state-error-primary); }
       .dsh-focus-hover-dot[data-state='idle'] { color: var(--dsw-alias-state-idle-primary); }
-      .dsh-focus-hover-spinner {
-        display: inline-block;
-        flex: none;
-        width: 14px;
-        height: 14px;
-        border: 1.5px solid color-mix(in srgb, var(--dsw-alias-label-tertiary) 28%, transparent);
-        border-top-color: var(--dsw-alias-label-tertiary);
-        border-radius: 50%;
-        animation: dsh-focus-spin 1.1s linear infinite;
-      }
       .dsh-focus-hover-copied {
         display: flex;
         align-items: center;
@@ -467,10 +545,12 @@ window.__ModuleLoader__.load({
         line-height: 20px;
         text-align: center;
       }
-      @keyframes dsh-focus-spin { to { transform: rotate(360deg); } }
       @media (prefers-reduced-motion: reduce) {
-        .dsh-focus-spinner { animation: none; }
-        .dsh-focus-hover-spinner { animation: none; }
+        .dsh-focus-loader-rotor,
+        .dsh-focus-loader-clip .dsh-focus-loader-arc {
+          animation: none;
+          will-change: auto;
+        }
         .dsh-focus-chevron { transition: none; }
       }
     `
@@ -1051,20 +1131,67 @@ window.__ModuleLoader__.load({
       return host
     }
 
+    const LOADER_PERIOD_MS = 1500
+    function loaderPhaseDelay(timelineMs) {
+      return `${-(timelineMs % LOADER_PERIOD_MS)}ms`
+    }
+
+    // Independent copy of DSH StateDot's OngoingLoader DOM, sizes, palette and
+    // three compositor-driven animations. The same frame-aligned negative delay
+    // keeps all visible Focus loaders in phase with DSH's own ongoing loaders.
+    function OngoingLoaderGlyph({ edge = 14 }) {
+      const rootRef = React.useRef(null)
+      React.useLayoutEffect(() => {
+        const element = rootRef.current
+        if (element === null) return undefined
+        const write = (timelineMs) => {
+          element.style.setProperty('--dsh-focus-loader-phase', loaderPhaseDelay(timelineMs))
+        }
+        write(performance.now())
+        let frame = window.requestAnimationFrame((now) => {
+          frame = 0
+          write(now)
+        })
+        return () => {
+          if (frame !== 0) window.cancelAnimationFrame(frame)
+        }
+      }, [])
+      return h('span', {
+        ref: rootRef,
+        className: 'dsh-focus-loader',
+        'data-state': 'ongoing',
+        'aria-hidden': 'true',
+        style: {
+          width: edge,
+          height: edge,
+          '--dsh-focus-loader-stroke': `${edge / 12}px`,
+          '--dsh-focus-loader-inset': `${edge / 16}px`,
+        },
+      },
+      h('span', { className: 'dsh-focus-loader-track' }),
+      h('span', { className: 'dsh-focus-loader-rotor' },
+        h('span', { className: 'dsh-focus-loader-clip', 'data-side': 'left' },
+          h('span', { className: 'dsh-focus-loader-arc' })),
+        h('span', { className: 'dsh-focus-loader-clip', 'data-side': 'right' },
+          h('span', { className: 'dsh-focus-loader-arc' }))))
+    }
+
     function StateMark({ state }) {
-      if (state === 'ongoing') {
-        return h('span', { className: 'dsh-focus-mark', 'aria-hidden': 'true' },
-          h('span', { className: 'dsh-focus-spinner' }))
-      }
       return h('span', { className: 'dsh-focus-mark', 'aria-hidden': 'true' },
-        h('span', { className: 'dsh-focus-dot', 'data-state': state }))
+        typeof NativeStateDot === 'function'
+          ? h(NativeStateDot, { state: state === 'recent' ? 'idle' : state })
+          : state === 'ongoing'
+            ? h(OngoingLoaderGlyph)
+            : h('span', { className: 'dsh-focus-dot', 'data-state': state }))
     }
 
     function HoverStateMark({ state }) {
-      if (state === 'ongoing') {
-        return h('span', { className: 'dsh-focus-hover-spinner', 'aria-hidden': 'true' })
+      if (typeof NativeStateDot === 'function') {
+        return h(NativeStateDot, { state: state === 'recent' ? 'idle' : state })
       }
-      return h('span', { className: 'dsh-focus-hover-dot', 'data-state': state, 'aria-hidden': 'true' })
+      return state === 'ongoing'
+        ? h(OngoingLoaderGlyph)
+        : h('span', { className: 'dsh-focus-hover-dot', 'data-state': state, 'aria-hidden': 'true' })
     }
 
     function useRowHoverCard(enabled) {
@@ -1532,6 +1659,10 @@ window.__ModuleLoader__.load({
         formatHoverTime,
         nativeHoverStatuses,
         DOCUMENTATION_HEADINGS,
+        LOADER_PERIOD_MS,
+        loaderPhaseDelay,
+        OngoingLoaderGlyph,
+        getNativeStateDot: () => NativeStateDot,
         findDocumentationHeading,
         jumpToDocumentation,
         readCollapsed,

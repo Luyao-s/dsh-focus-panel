@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.5 — 2026-12-26
+
+- Replaced the simplified single-border spinner with DSH's actual exported native `StateDot` component from the already-loaded shared baseline `@deepseek-ai/dsh-client-ui-primitives/client`, so running Focus task and hover-card statuses now share native visuals, palette, phase clock and animation changes automatically. A faithful independent DOM/CSS `OngoingLoader` fallback remains if that internal export is removed or renamed, avoiding total plugin failure on a future host update.
+- Matched the native leading state slot (`16×20`) and label gap (`6px`), and normalized non-running Focus dots to the native 10px outer / 6px solid core style. Hover-card dots also use the native rounded `corner-shape`.
+- Added offline checks for the primary native import, the fallback loader's timing/geometry/colors/keyframes, reduced-motion behavior and the old spinner's removal.
+
 ## 0.2.4 — 2026-12-24
 
 - Refined the wheel rule to be intentionally asymmetric. Downward wheels inside the Focus task list remain owned by Focus even after reaching its bottom: propagation stops, the bottom hold calls `preventDefault()`, and `overscroll-behavior: contain` stops native remainder chaining, so continuing to scroll down never starts the workspace tree.

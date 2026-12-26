@@ -36,21 +36,21 @@
 
 ### 从 GitHub 安装
 
-公开托管后，可用 DSH CLI（把 `<owner>` 换成仓库所属 GitHub 用户）：
+可以从 GitHub 安装。使用 DSH CLI：
 
 ```sh
-dsh plugin --profile desktop add github:<owner>/dsh-focus-panel
+dsh plugin --profile desktop add github:Luyao-s/dsh-focus-panel
 ```
 
 或在 DSH 的 **插件 → 添加插件** 中粘贴仓库地址：
 
 ```text
-https://github.com/<owner>/dsh-focus-panel
+https://github.com/Luyao-s/dsh-focus-panel
 ```
 
 ### 从 Release 或本地目录安装
 
-下载 Releases 中的 `dsh-focus-panel-0.2.4.zip` 并解压，在 DSH 的 **插件 → 添加插件** 选择解压后的 `dsh-focus-panel` 目录；也可以直接选择本地 Git checkout。
+下载 Releases 中的 `dsh-focus-panel-0.2.5.zip` 并解压，在 DSH 的 **插件 → 添加插件** 选择解压后的 `dsh-focus-panel` 目录；也可以直接选择本地 Git checkout。
 
 安装后在插件页确认 **Focus** 已启用。安装、卸载不需要修改 Session、Workspace 数据库或手动编辑 profile 文件。
 
@@ -63,6 +63,7 @@ https://github.com/<owner>/dsh-focus-panel
 - 点 Focus 标题可折叠或展开；窄轨侧栏不显示 Focus。
 - 点任务打开原 Session；未读任务被打开后从 Focus 消失，是 DSH 原生“打开即确认阅读”的结果。
 - 行首状态遵循 DSH 语义：琥珀色等你处理、转圈表示进行中、红色未读失败、绿色未读结果、灰色近期使用。
+- 运行标记优先直接使用 DSH 已加载的原生 `StateDot`（`@deepseek-ai/dsh-client-ui-primitives/client`）：实际原生 `ongoing` 加载器为 14px 三级灰圆环、25% 透明静态轨道、两段被裁切的半环弧交替呼吸，同时整体转子以 `1.5s linear infinite` 旋转；两段弧为 `1.5s ease-in-out infinite`，共享帧对齐的负延迟。DSH 更新动画或配色时插件直接跟随。另配套原生的 `16×20` 行首状态槽与 `6px` 间距；`prefers-reduced-motion` 与强制颜色模式由原生组件处理。
 - 鼠标在任务行停留约 0.8 秒出现原生样式悬浮卡；移入卡片保持，离开约 0.2 秒关闭；点击卡片或聚焦后按 Enter/Space 可复制标题。
 
 ### 哪些任务会进入
@@ -131,6 +132,7 @@ dsh-focus-panel/
 
 - UI 通过 `shell.overlay` 条目承载生命周期，但不向该层绘制固定卡片；实际使用 `ReactDOM.createPortal` 渲染到自己的 flex 宿主。宿主插在 `[data-sidebar-workspace-header]` 与 `[data-sidebar-list-area]` 之间，放在 `[data-sidebar-scrollport]` 的宽侧栏中。
 - 通过 `MutationObserver` 在宿主被重新渲染移走时插回自己的宿主；卸载时移除。未替换官方标题栏、工作区树、任务行或菜单。
+- 正常运行时直接 `require` DSH 共享基线的 `@deepseek-ai/dsh-client-ui-primitives/client`，使用其导出的真实 `StateDot`；该模块本来就为原生 UI 加载，不新增网络包。作为防御性回退，插件仍保留独立复刻的 `OngoingLoader` DOM/CSS（`edge / 12` 描边、`edge / 16` 内缩、`0.25` 轨道、两段 `clip`、1.5s 旋转/呼吸 keyframes、帧对齐负延迟）；若未来宿主移除或改名该导出，绘制仍保持一致而插件不会整体加载失败。
 - `useFocusFrame` 量整个左侧栏列高（不是 Workspace 标题下方剩余高度）并取约 `1/3` 作为卡片最大高度，同时用可得高度做紧凑降级；不监听 scroll；样式令牌来自 DSH 主题变量。卡片任务区用 `wheel` 监听统一接管向下滚：内层还能滚时保留浏览器原生滚动，到底后 `preventDefault()` 并配合 `overscroll-behavior: contain` 留在卡片，不再触发 DSH 的侧栏滚轮转交。向上滚仅当内层还能上移时停止传播；到顶后放行给 DSH，让侧栏继续滚向顶部。Ctrl+滚轮与零增量/横向滚轮放行。
 - 依赖的 `data-sidebar-workspace-header`、`data-sidebar-list-area`、`data-sidebar-scrollport`、`.root` 的 flex 结构及若干客户端 hook 均可能随 DSH 更新改变。升级后若失效，请先读 [SECURITY.md](SECURITY.md) 的兼容性/反馈说明并附版本信息。
 - 设置区使用 `plugins.bundle.config` keyed slot；一条只作用于本包详情页的 CSS `order` 把配置排在 README 之前，不修改其他插件页面。
@@ -188,21 +190,21 @@ Requires **DeepSeek Harness Desktop `0.3.0-rc.4`** (the only version tested). Th
 
 ### From GitHub
 
-Once this repository is public, use the DSH CLI (replace `<owner>` with the GitHub account hosting the repository):
+Use the DSH CLI to install from GitHub:
 
 ```sh
-dsh plugin --profile desktop add github:<owner>/dsh-focus-panel
+dsh plugin --profile desktop add github:Luyao-s/dsh-focus-panel
 ```
 
-Or open **Plugins → Add plugin** in DSH and paste the repository URL:
+Or open **Plugins → Add plugin** in DSH and use the repository URL:
 
 ```text
-https://github.com/<owner>/dsh-focus-panel
+https://github.com/Luyao-s/dsh-focus-panel
 ```
 
 ### From a Release or a local checkout
 
-Download and extract `dsh-focus-panel-0.2.4.zip` from Releases, then choose the extracted `dsh-focus-panel` directory in **Plugins → Add plugin**. You can also select a local Git checkout.
+Download and extract `dsh-focus-panel-0.2.5.zip` from Releases, then choose the extracted `dsh-focus-panel` directory in **Plugins → Add plugin**. You can also select a local Git checkout.
 
 Confirm that **Focus** is enabled on the Plugins page. Installing or removing it does not require editing Session or Workspace databases or hand-editing profile files.
 
@@ -215,6 +217,7 @@ Confirm that **Focus** is enabled on the Plugins page. Installing or removing it
 - Click the Focus header to fold or expand it. A rail-width sidebar hides Focus.
 - Clicking a task opens its original Session. An unread task disappearing after opening it is DSH's native “opening confirms reading” behavior.
 - Leading status marks follow DSH semantics: amber for waiting for you, a spinner for working, red for an unread failure, green for an unread result, and gray for recent mode.
+- Status marks prefer DSH's already-loaded native `StateDot` from `@deepseek-ai/dsh-client-ui-primitives/client`. Its actual `ongoing` loader is a 14px tertiary-grey ring with a 25%-opacity static track, two clipped half-ring arcs breathing open and closed while the rotor spins in `1.5s linear infinite`; arcs use `1.5s ease-in-out infinite` with a shared frame-aligned negative delay. If DSH changes the animation or palette, Focus follows it directly. The leading state slot is the native `16×20` with a `6px` gap; `prefers-reduced-motion` and forced-colors are handled by the native component.
 - Hovering a task row for about 0.8 seconds shows the native-style card. Moving into the card keeps it open; leaving closes it after about 0.2 seconds. Click the card, or focus it and press Enter/Space, to copy the title.
 
 ### Which sessions appear
@@ -283,6 +286,7 @@ dsh-focus-panel/
 
 - The `shell.overlay` entry hosts the component lifecycle, but paints no fixed card there. A `ReactDOM.createPortal` renders into an owned flex host inserted between `[data-sidebar-workspace-header]` and `[data-sidebar-list-area]`, inside the wide `[data-sidebar-scrollport]`.
 - A `MutationObserver` reinserts the owned host if a re-render removes it; unmount removes it. Official headers, workspace tree rows, and menus are not replaced.
+- At runtime Focus directly `require`s DSH's shared-baseline `@deepseek-ai/dsh-client-ui-primitives/client` and renders its actual exported `StateDot`. That module is already loaded for the native UI, so this adds no network bundle. As a defensive fallback Focus retains an independent copy of the `OngoingLoader` DOM/CSS (`edge / 12` stroke, `edge / 16` inset, `0.25` track, two clipped half-rings, 1.5s rotate/breathe keyframes and a frame-aligned negative delay); if a future host removes or renames that export, the marker still renders and the whole plugin does not fail to load.
 - `useFocusFrame` measures the whole sidebar column height (not the remaining room below the Workspace toolbar) for the ~`1/3` card cap, plus available height for compact fallback; it does not listen to scroll. Colors come from DSH theme variables. The card's task area uses a non-passive native wheel listener with asymmetric rules: downward wheels remain owned by Focus; at the bottom it calls `preventDefault()` and `overscroll-behavior: contain` stops native remainder chaining, so the workspace tree never starts. Upward wheels stop propagation only while the inner list can move up; at its top they pass to DSH so the sidebar continues scrolling toward the top. Ctrl+wheel and zero-delta/horizontal wheels pass untouched.
 - The dependency on `data-sidebar-workspace-header`, `data-sidebar-list-area`, `data-sidebar-scrollport`, the `.root` flex structure, and several Client hooks may change with DSH updates. If Focus stops working after an upgrade, read the compatibility notes in [SECURITY.md](SECURITY.md) and report the version with sanitized symptoms.
 - Settings use the keyed `plugins.bundle.config` slot. One CSS `order` scoped only to this package's details page puts the settings before the README without touching other plugin pages.

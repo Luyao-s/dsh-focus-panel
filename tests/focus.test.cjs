@@ -29,6 +29,8 @@ const {
   findDocumentationHeading, DOCUMENTATION_HEADINGS,
   focusCardHeightLimit, CARD_MAX_RATIO, CARD_CHROME_HEIGHT,
   focusWheelAction,
+  LOADER_PERIOD_MS, loaderPhaseDelay, OngoingLoaderGlyph,
+  getNativeStateDot,
 } = moduleApi.__test
 
 const base = (id, extra = {}) => ({
@@ -453,12 +455,56 @@ assert.equal(focusWheelAction(wheelBody(0, 100, 100), { deltaY: -10, ctrlKey: fa
 assert.equal(focusWheelAction(wheelBody(50), { deltaY: 10, ctrlKey: true }), 'pass', 'preserve Ctrl+wheel zoom')
 assert.equal(focusWheelAction(wheelBody(50), { deltaY: 0, ctrlKey: false }), 'pass', 'horizontal wheels stay native')
 
+// Ongoing loader matches DSH StateDot/OngoingLoader: one shared 1.5s period and
+// a negative phase taken modulo that period so all visible loaders align.
+assert.equal(LOADER_PERIOD_MS, 1500)
+assert.equal(typeof OngoingLoaderGlyph, 'function')
+assert.equal(getNativeStateDot(), null, 'the offline stub has no native UI primitives; fallback path remains usable')
+const fakeNativeStateDot = function FakeStateDot() {}
+let nativeDefinition
+const nativeSandbox = { window: { __ModuleLoader__: { load(definition) { nativeDefinition = definition } } } }
+vm.runInNewContext(source, nativeSandbox, { filename: path.join(root, 'client.js') })
+const nativeApi = nativeDefinition.factory((name) => {
+  if (name === 'react') return { createElement() { return null } }
+  if (name === 'react-dom') return { createPortal(node, target, key) { return { portal: node, target, key } } }
+  if (name === '@deepseek-ai/dsh-client-ui-primitives/client') return { StateDot: fakeNativeStateDot }
+  throw new Error(`unexpected runtime import: ${name}`)
+})
+assert.equal(nativeApi.__test.getNativeStateDot(), fakeNativeStateDot, 'the exported native StateDot is selected when available')
+assert.equal(loaderPhaseDelay(0), '0ms')
+assert.equal(loaderPhaseDelay(1), '-1ms')
+assert.equal(loaderPhaseDelay(1499), '-1499ms')
+assert.equal(loaderPhaseDelay(1500), '0ms')
+assert.equal(loaderPhaseDelay(1501), '-1ms')
+assert.ok(source.includes("'--dsh-focus-loader-stroke': `${edge / 12}px`"), 'loader stroke uses native edge/12 proportion')
+assert.ok(source.includes("'--dsh-focus-loader-inset': `${edge / 16}px`"), 'loader inset uses native edge/16 proportion')
+assert.match(source, /function OngoingLoaderGlyph\(\{ edge = 14 \}\)/, 'ongoing loader uses native default 14px edge')
+for (const className of [
+  'dsh-focus-loader-track', 'dsh-focus-loader-rotor', 'dsh-focus-loader-clip',
+  'dsh-focus-loader-arc', 'dsh-focus-loader-phase',
+]) assert.ok(source.includes(className), `native loader structure missing ${className}`)
+assert.ok(source.includes("className: 'dsh-focus-loader-clip', 'data-side': 'left'"), 'loader has native left half-ring clip')
+assert.ok(source.includes("className: 'dsh-focus-loader-clip', 'data-side': 'right'"), 'loader has native right half-ring clip')
+assert.match(source, /function StateMark[\s\S]*?h\(OngoingLoaderGlyph\)/, 'task-row running state retains the native-loader fallback')
+assert.match(source, /function HoverStateMark[\s\S]*?h\(OngoingLoaderGlyph\)/, 'hover-card running state retains the same native-loader fallback')
+assert.match(source, /const primitives = require\('@deepseek-ai\/dsh-client-ui-primitives\/client'\)/, 'runtime prefers the actual native UI primitive export')
+assert.match(source, /typeof primitives\.StateDot === 'function'/, 'native StateDot export is shape-checked')
+assert.match(source, /h\(NativeStateDot, \{ state: state === 'recent' \? 'idle' : state \}\)/, 'native StateDot is the primary renderer for Focus rows and hover statuses')
+assert.match(source, /catch \{\s*\/\/ DSH's UI primitives are an internal/, 'native import failure falls back instead of breaking the plugin')
+assert.match(source, /\.dsh-focus-mark \{[\s\S]*?width: 16px;[\s\S]*?height: 20px;/, 'Focus leading state slot matches the native 16x20 slot')
+assert.match(source, /\.dsh-focus-row \{[\s\S]*?gap: 6px;/, 'Focus row label gap matches native sidebar label gap')
+assert.match(source, /\.dsh-focus-dot \{[\s\S]*?width: 10px;[\s\S]*?height: 10px;/, 'row state dots use the native 10px outer size')
+assert.match(source, /\.dsh-focus-dot::after \{[\s\S]*?inset: 20%;[\s\S]*?corner-shape: round;[\s\S]*?background: currentColor;/, 'row dots paint the native 6px solid core')
+
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 assert.equal(manifest.name, moduleDefinition.id)
 assert.equal(manifest.name, 'dsh-focus-panel')
-assert.equal(manifest.version, '0.2.4')
+assert.equal(manifest.version, '0.2.5')
 assert.equal(manifest.private, true, 'npm publishing stays opt-in until explicitly prepared')
 assert.equal(manifest.license, 'MIT')
+assert.equal(manifest.repository.url, 'git+https://github.com/Luyao-s/dsh-focus-panel.git')
+assert.equal(manifest.homepage, 'https://github.com/Luyao-s/dsh-focus-panel#readme')
+assert.equal(manifest.bugs.url, 'https://github.com/Luyao-s/dsh-focus-panel/issues')
 assert.equal(manifest.engines.dsh, '^0.3.0-rc.4')
 assert.equal(manifest.dsh.client.immediately, true)
 assert.match(source, /\.dsh-focus-card \{[\s\S]*?background: var\(--dsw-specific-sidebar-fill\);/, 'card uses the sidebar surface token')
@@ -481,6 +527,7 @@ assert.match(source, /ReactDOM\.createPortal\(hoverCard, document\.body/, 'the h
 assert.doesNotMatch(source, /dsh-focus-reserve/, 'the old CSS-height reservation hack is removed')
 assert.doesNotMatch(source, /addEventListener\('scroll'/, 'fast scrolling no longer re-renders Focus through a JS scroll listener')
 assert.match(source, /ctx\.slots\.inject\('plugins\.bundle\.config'/, 'settings live in the bundle detail slot')
+assert.equal(manifest.dsh.client.inject.includes('@deepseek-ai/dsh-client-ui-primitives'), true, 'manifest records the native primitives package dependency')
 assert.match(source, /key: 'dsh-focus-panel'/, 'bundle config is keyed by this bundle package')
 assert.match(source, /\[data-plugin-detail='dsh-focus-panel'\] \[data-plugin-config\] \{ order: -1; \}/, 'Focus-only detail ordering shows settings before its README without removing the README')
 assert.doesNotMatch(source, /settings\.general\.item/, 'Focus settings must not remain in General settings')
@@ -499,12 +546,27 @@ assert.match(source, /autoCompact = !collapsed && bodyBudget < 24/, 'tight verti
 assert.match(source, /\.dsh-focus-hovercard \{[\s\S]*?width: 244px;[\s\S]*?padding: 12px 16px;[\s\S]*?background: var\(--dsw-alias-hovercard-bg\);/, 'Focus hover card copies the native compact card geometry and surface')
 assert.match(source, /\.dsh-focus-hover-title \{[\s\S]*?color: var\(--dsw-alias-hovercard-label-primary\);[\s\S]*?font-size: 14px;[\s\S]*?line-height: 20px;/, 'Focus hover card uses native title typography')
 assert.match(source, /\.dsh-focus-hover-status \{[\s\S]*?color: var\(--dsw-alias-hovercard-label-tertiary\);/, 'Focus hover card uses native status text color')
+const loaderCss = source.slice(source.indexOf('      .dsh-focus-loader {'), source.indexOf('      .dsh-focus-main {'))
+assert.match(loaderCss, /\.dsh-focus-loader \{[\s\S]*?color: var\(--dsw-alias-label-tertiary\);/, 'native ongoing loader uses the tertiary palette')
+assert.match(loaderCss, /\.dsh-focus-loader-track \{[\s\S]*?inset: var\(--dsh-focus-loader-inset\);[\s\S]*?opacity: 0\.25;/, 'native static track is inset and 25% opaque')
+assert.match(loaderCss, /\.dsh-focus-loader-rotor \{[\s\S]*?inset: 0;[\s\S]*?animation: dsh-focus-loader-rotate 1\.5s linear infinite;[\s\S]*?animation-delay: var\(--dsh-focus-loader-phase, 0ms\);[\s\S]*?will-change: transform;/, 'native rotor spins linearly every 1.5s on the aligned phase')
+assert.match(loaderCss, /\.dsh-focus-loader-clip \{[\s\S]*?width: 50%;[\s\S]*?height: 100%;[\s\S]*?overflow: hidden;/, 'native loader masks two halves of the ring')
+assert.match(loaderCss, /\.dsh-focus-loader-clip\[data-side='left'\] \.dsh-focus-loader-arc \{[\s\S]*?border-color: currentColor transparent transparent currentColor;[\s\S]*?transform: rotate\(81deg\);[\s\S]*?animation: dsh-focus-loader-breathe-left 1\.5s ease-in-out infinite;[\s\S]*?animation-delay: var\(--dsh-focus-loader-phase, 0ms\);/, 'left arc matches native resting angle, border sides, breathing curve and phase')
+assert.match(loaderCss, /\.dsh-focus-loader-clip\[data-side='right'\] \.dsh-focus-loader-arc \{[\s\S]*?border-color: currentColor currentColor transparent transparent;[\s\S]*?transform: rotate\(-81deg\);[\s\S]*?animation: dsh-focus-loader-breathe-right 1\.5s ease-in-out infinite;[\s\S]*?animation-delay: var\(--dsh-focus-loader-phase, 0ms\);/, 'right arc matches native resting angle, border sides, breathing curve and phase')
+assert.match(loaderCss, /@keyframes dsh-focus-loader-rotate \{\s*to \{ transform: rotate\(360deg\); \}/, 'native rotor keyframe')
+assert.match(loaderCss, /@keyframes dsh-focus-loader-breathe-left \{[\s\S]*?0%, 100% \{ transform: rotate\(99deg\); \}[\s\S]*?50% \{ transform: rotate\(62\.5deg\); \}/, 'native left breathing keyframe')
+assert.match(loaderCss, /@keyframes dsh-focus-loader-breathe-right \{[\s\S]*?0%, 100% \{ transform: rotate\(-99deg\); \}[\s\S]*?50% \{ transform: rotate\(-62\.5deg\); \}/, 'native right breathing keyframe')
+assert.match(loaderCss, /@media \(forced-colors: active\) \{[\s\S]*?CanvasText transparent transparent CanvasText[\s\S]*?CanvasText CanvasText transparent transparent/, 'forced-colors borders follow the native palette')
+assert.match(source, /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.dsh-focus-loader-rotor,[\s\S]*?\.dsh-focus-loader-clip \.dsh-focus-loader-arc \{[\s\S]*?animation: none;[\s\S]*?will-change: auto;/, 'reduced motion stops the native animations')
+assert.doesNotMatch(source, /dsh-focus-spinner|dsh-focus-hover-spinner|border-top-color:|@keyframes dsh-focus-spin /, 'old simplified border spinner is fully removed')
 assert.doesNotMatch(source, /title: item\.title/, 'native-style hover card replaces the browser title tooltip')
 for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'locale/zh.json', 'locale/en.json', 'icon.svg', 'README.md', 'LICENSE', 'CHANGELOG.md', 'SECURITY.md', 'CONTRIBUTING.md', 'THIRD_PARTY_NOTICES.md', 'docs/preview.svg', 'docs/preview.en.svg']) {
   assert.equal(fs.existsSync(path.join(root, file)), true, `${file} must exist`)
 }
 const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8')
 assert.match(readme, /非官方社区插件/, 'Chinese README carries the unofficial disclaimer')
+assert.doesNotMatch(readme, /<owner>/, 'published README has no owner placeholder')
+assert.match(readme, /github:Luyao-s\/dsh-focus-panel/, 'published README uses the real GitHub repository')
 assert.match(readme, /Unofficial community plugin/i, 'English documentation in the same README carries the disclaimer')
 assert.match(readme, /^## 中文说明$/m, 'Chinese documentation has a unique jump-target heading')
 assert.match(readme, /^# English documentation$/m, 'English documentation has a unique jump-target heading')
