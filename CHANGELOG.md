@@ -2,7 +2,10 @@
 
 All notable changes to this project are documented here.
 
-## Unreleased — demo media
+## 0.2.7 — 2026-12-27
+
+- Relicensed the project's own work from MIT to the **MIT + No Capture License (`MITNC-1.1`)**, effective with `0.2.7`. Earlier releases (`0.2.1`–`0.2.6`), their tags, and already-published packages remain under the MIT License; no historical grant is withdrawn or rewritten. `MITNC-1.1` is source-available (not OSI-approved open source) and “No Capture” is not a NonCommercial restriction. The `LICENSE` is the official `the-shop/mitnc` v1.1 text with this project's copyright holder substituted.
+- Upgraded the `no-claude/guard` (`no-anthropic` 1.2.1) integration from soft to strict mode for `MITNC-1.1`: `package.json` now uses `SEE LICENSE IN LICENSE`, `CONTRIBUTING.md` and `CLAUDE.md` state the strict license and contribution/allowed-tool policy, and the No-Claude workflow executes with `EXPECT_MITNC=true`. The guard state records the previous MIT license for rollback. This bump adds documentation/policy files only; runtime code and DSH compatibility are unchanged.
 
 - Added a fully synthetic 18-second product demo in the visual language of the README schematic: problem hook, Focus expansion, native-style hover card and open-session click, one-click fold, and a call-to-action end card. No real DSH window, session, task title, directory, or recording is used; the interface carries “脱敏示意 · 非截图 · 名称均为虚构” throughout and uses the current official DSH whale / `deepseek` / `HARNESS` brand lockup for compatibility identification.
 - Refined the demo's hover scene so the dark hover card opens directly beside the hovered task row at the sidebar edge, with its top aligned to that row like a native anchored popover, instead of floating in the lower-right main pane. Re-rendered the GIF, MP4, and poster; no change to duration, runtime plugin code, or compatibility range.

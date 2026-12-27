@@ -2,6 +2,8 @@
 
 This project is not affiliated with, sponsored by, or endorsed by DeepSeek.
 
+This notice does not change third-party licenses. The project's own work is licensed under the MIT + No Capture License (MITNC-1.1) from v0.2.7 onward; earlier releases remain under MIT. The components and references below keep their respective licenses.
+
 ## DeepSeek Harness public interface
 
 DeepSeek Harness is licensed under the MIT License by its respective authors. This project is an independent client-side plugin against the installed DSH distribution. Its hover-card styling, status labels, and layout conventions were written with reference to publicly visible behavior in the DSH client. No official source package is bundled here and no DeepSeek logo or code is claimed as the project's own.

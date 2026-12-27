@@ -22,7 +22,7 @@ jobs:
       - name: Audit commits, PR metadata, and shield integrity
         env:
           FAIL_ON_VIOLATION: "true"
-          EXPECT_MITNC: "false"
+          EXPECT_MITNC: "true"
           PR_TITLE: ${{ github.event.pull_request.title || '' }}
           PR_BODY: ${{ github.event.pull_request.body || '' }}
           BASE_SHA: ${{ github.event.pull_request.base.sha || '' }}

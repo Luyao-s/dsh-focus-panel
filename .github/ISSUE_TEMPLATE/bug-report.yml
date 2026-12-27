@@ -20,7 +20,7 @@ body:
     attributes:
       label: Focus version
       description: The version shown on the Focus plugin details page or in package.json.
-      placeholder: "0.2.6"
+      placeholder: "0.2.7"
     validations:
       required: true
   - type: dropdown

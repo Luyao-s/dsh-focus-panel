@@ -2,9 +2,19 @@
   "version": 1,
   "enabled": true,
   "options": {
-    "mode": "soft",
-    "mitncVersion": "1.1"
+    "mode": "strict",
+    "mitncVersion": "1.1",
+    "author": "Focus plugin contributors"
   },
-  "backup": {},
-  "updatedAt": "2026-12-27T03:19:40.960Z"
+  "backup": {
+    "LICENSE": {
+      "existed": true,
+      "content": "MIT License\n\nCopyright (c) 2026 Focus plugin contributors\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n"
+    },
+    "package.json": {
+      "existed": true,
+      "content": "{\n  \"name\": \"dsh-focus-panel\",\n  \"version\": \"0.2.7\",\n  \"private\": true,\n  \"description\": \"Unofficial community plugin: a foldable, in-flow Focus panel for DeepSeek Harness that surfaces sessions needing attention and optionally recent tasks.\",\n  \"keywords\": [\n    \"deepseek-harness\",\n    \"dsh\",\n    \"dsh-plugin\",\n    \"focus\",\n    \"sidebar\",\n    \"productivity\"\n  ],\n  \"author\": \"Focus plugin contributors\",\n  \"repository\": {\n    \"type\": \"git\",\n    \"url\": \"git+https://github.com/Luyao-s/dsh-focus-panel.git\"\n  },\n  \"homepage\": \"https://github.com/Luyao-s/dsh-focus-panel#readme\",\n  \"bugs\": {\n    \"url\": \"https://github.com/Luyao-s/dsh-focus-panel/issues\"\n  },\n  \"type\": \"module\",\n  \"license\": \"MIT\",\n  \"exports\": {\n    \".\": \"./index.js\",\n    \"./client\": \"./client.js\",\n    \"./locale/*.json\": \"./locale/*.json\",\n    \"./icon\": \"./icon.svg\"\n  },\n  \"files\": [\n    \"index.js\",\n    \"client.js\",\n    \"cordis.patch.yml\",\n    \"locale/*.json\",\n    \"icon.svg\",\n    \"assets/*.png\",\n    \"README.md\",\n    \"LICENSE\",\n    \"CHANGELOG.md\",\n    \"SECURITY.md\",\n    \"CONTRIBUTING.md\",\n    \"THIRD_PARTY_NOTICES.md\",\n    \"docs/*.png\",\n    \"docs/*.gif\",\n    \"docs/*.mp4\",\n    \"docs/*.svg\",\n    \"tests\"\n  ],\n  \"scripts\": {\n    \"test\": \"node tests/focus.test.cjs\",\n    \"check\": \"node --check client.js && node tests/focus.test.cjs\"\n  },\n  \"dsh\": {\n    \"bundle\": {\n      \"patch\": \"./cordis.patch.yml\"\n    },\n    \"client\": {\n      \"platform\": \"web\",\n      \"immediately\": true,\n      \"inject\": [\n        \"@deepseek-ai/dsh-client-ui-primitives\",\n        \"@deepseek-ai/dsh-client-ui-layout\",\n        \"@deepseek-ai/dsh-client-ui-session\",\n        \"@deepseek-ai/dsh-client-ui-session-status\",\n        \"@deepseek-ai/dsh-client-ui-workspace\",\n        \"@deepseek-ai/dsh-client-ui-context-menu\",\n        \"@deepseek-ai/dsh-api-session-controller\"\n      ]\n    }\n  },\n  \"engines\": {\n    \"dsh\": \"^0.3.0-rc.4\"\n  }\n}\n"
+    }
+  },
+  "updatedAt": "2026-12-27T03:26:29.821Z"
 }

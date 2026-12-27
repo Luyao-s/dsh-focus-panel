@@ -1,7 +1,7 @@
 # Focus · dsh-focus-panel
 
 <!-- no-claude-badge:start -->
-[![Anthropic Claude: Opted Out](https://img.shields.io/badge/Anthropic_Claude-Opted_Out-dc2626.svg)](./CLAUDE.md)
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-dc2626.svg)](./LICENSE) [![Anthropic Claude: Prohibited](https://img.shields.io/badge/Anthropic_Claude-Prohibited-111827.svg)](./CLAUDE.md)
 <!-- no-claude-badge:end -->
 
 <p align="center">
@@ -24,7 +24,7 @@
 >
 > 插件使用 DSH 客户端内部钩子与 DOM 标记，不是稳定的公开接口。已在 **DSH Desktop `0.3.0-rc.4` 与 `0.3.0-rc.5`** 上实测通过；其他版本，尤其是尚未验证的后续版本，可能不兼容。软件按 **“AS IS”** 提供，不附带任何明示或默示担保；安装、使用或修改前请阅读 [免责声明](#免责声明与兼容性边界) 与 [安全说明](SECURITY.md)。使用风险由你自行承担。
 
-> **快速开始**：在 [Releases](https://github.com/Luyao-s/dsh-focus-panel/releases/tag/v0.2.6) 下载 `dsh-focus-panel-0.2.6.zip` 并解压，然后在 DSH 的 **插件 → 添加插件** 选择解压目录。也可以用 CLI：`dsh plugin --profile desktop add github:Luyao-s/dsh-focus-panel`。
+> **快速开始**：在 [Releases](https://github.com/Luyao-s/dsh-focus-panel/releases/tag/v0.2.7) 下载 `dsh-focus-panel-0.2.7.zip` 并解压，然后在 DSH 的 **插件 → 添加插件** 选择解压目录。也可以用 CLI：`dsh plugin --profile desktop add github:Luyao-s/dsh-focus-panel`。
 
 ![脱敏示意预览：Focus 在工作区标题下方，右侧为虚构任务的悬浮卡示意](docs/preview.svg)
 
@@ -66,7 +66,7 @@ https://github.com/Luyao-s/dsh-focus-panel
 
 ### 从 Release 或本地目录安装
 
-下载 Releases 中的 `dsh-focus-panel-0.2.6.zip` 并解压，在 DSH 的 **插件 → 添加插件** 选择解压后的 `dsh-focus-panel` 目录；也可以直接选择本地 Git checkout。
+下载 Releases 中的 `dsh-focus-panel-0.2.7.zip` 并解压，在 DSH 的 **插件 → 添加插件** 选择解压后的 `dsh-focus-panel` 目录；也可以直接选择本地 Git checkout。
 
 安装后在插件页确认 **Focus** 已启用。安装、卸载不需要修改 Session、Workspace 数据库或手动编辑 profile 文件。
 
@@ -156,17 +156,17 @@ dsh-focus-panel/
 
 ## 免责声明与兼容性边界
 
-本项目是独立的社区开源项目，**与 DeepSeek 官方无隶属、合作、赞助或背书关系**；“DeepSeek”“DeepSeek Harness”等名称仅用于说明兼容对象。项目不包含官方源代码副本，只在独立实现中参考了公开可见的原生视觉与交互行为。
+本项目是独立的社区项目，**与 DeepSeek 官方无隶属、合作、赞助或背书关系**；“DeepSeek”“DeepSeek Harness”等名称仅用于说明兼容对象。项目不包含官方源代码副本，只在独立实现中参考了公开可见的原生视觉与交互行为。
 
 DSH 的客户端插件机制、模块表、React 组件内部结构、DOM 标记和状态语义并非冻结的公开 API，可能在任意更新中变化。本插件已测试范围仅限项目声明的当前版本；除适用法律强制要求外，作者和贡献者不对数据丢失、界面异常、会话状态变化或兼容性中断承担责任。请自行审查代码、备份重要数据，并在可控环境中试用。
 
 本 README 中的示意图使用虚构名称，不是实际截图或真实用户数据。请不要在 issue、PR 或讨论中粘贴真实会话正文、个人目录、访问令牌、cookie 或附件；只提供必要的脱敏日志。
 
-完整条款见 [LICENSE](LICENSE)（MIT）。安全与漏洞报告方式见 [SECURITY.md](SECURITY.md)。
+完整条款见 [LICENSE](LICENSE)（MITNC-1.1，自 0.2.7 起生效；源码可获取许可，不是 OSI 开源许可）。安全与漏洞报告方式见 [SECURITY.md](SECURITY.md)。
 
 ## 许可证与参考
 
-本项目采用 [MIT License](LICENSE)。第三方参考和许可说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+本项目自 **0.2.7** 起采用 [MIT + No Capture License (MITNC-1.1)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)。早期版本（`0.2.1`–`0.2.6`）及已经发布的旧包继续按原 MIT License 提供，不追溯改约；已有 tag 和历史 Release 保持不变。MITNC-1.1 是 source-available（源码可获取）许可，不是 OSI 认可的开源许可；其中 **No Capture 不是 NonCommercial**，未落入该许可定义的 Excluded Party 的个人、组织和商业使用仍被允许。第三方参考和许可说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
 致谢（仅作研究与行为参考，不是官方合作方，也不表示它们为本项目背书）：`feifandiv/dsh-unread-badge`、`zba0326/dsh-fold-panel-list`、`momoqiqi-qwq/dsh-session-top-new-plus`、`wunengbiao/dsh-plugin-chat`，以及 DeepSeek Harness 公开客户端界面。
 
@@ -180,7 +180,7 @@ An unofficial sidebar Focus panel for **DeepSeek Harness (DSH)**: it gathers ses
 >
 > The plugin relies on DSH client internals and DOM markers rather than a frozen public API. It has been tested on **DSH Desktop `0.3.0-rc.4` and `0.3.0-rc.5`**; other versions, especially unverified future releases, may not work. The software is provided **“AS IS”**, without warranties of any kind. Read the [disclaimer and compatibility boundaries](#disclaimer-and-compatibility-boundaries) and [SECURITY.md](SECURITY.md) before installing, using, or modifying it. You use it at your own risk.
 
-> **Quick start**: download `dsh-focus-panel-0.2.6.zip` from [Releases](https://github.com/Luyao-s/dsh-focus-panel/releases/tag/v0.2.6), extract it, then choose the extracted folder in DSH's **Plugins → Add plugin**. Or run `dsh plugin --profile desktop add github:Luyao-s/dsh-focus-panel`.
+> **Quick start**: download `dsh-focus-panel-0.2.7.zip` from [Releases](https://github.com/Luyao-s/dsh-focus-panel/releases/tag/v0.2.7), extract it, then choose the extracted folder in DSH's **Plugins → Add plugin**. Or run `dsh plugin --profile desktop add github:Luyao-s/dsh-focus-panel`.
 
 ![Sanitized schematic preview: Focus below the Workspace toolbar with a fictional hover card on the right](docs/preview.en.svg)
 
@@ -222,7 +222,7 @@ https://github.com/Luyao-s/dsh-focus-panel
 
 ### From a Release or a local checkout
 
-Download and extract `dsh-focus-panel-0.2.6.zip` from Releases, then choose the extracted `dsh-focus-panel` directory in **Plugins → Add plugin**. You can also select a local Git checkout.
+Download and extract `dsh-focus-panel-0.2.7.zip` from Releases, then choose the extracted `dsh-focus-panel` directory in **Plugins → Add plugin**. You can also select a local Git checkout.
 
 Confirm that **Focus** is enabled on the Plugins page. Installing or removing it does not require editing Session or Workspace databases or hand-editing profile files.
 
@@ -312,16 +312,16 @@ dsh-focus-panel/
 
 ## Disclaimer and compatibility boundaries
 
-This is an independent community open-source project with **no affiliation, partnership, sponsorship, or endorsement relationship with DeepSeek**. Names such as “DeepSeek” and “DeepSeek Harness” identify the compatibility target only. The project bundles no official source code; its independent implementation refers to publicly visible native visual and interaction behavior.
+This is an independent community project with **no affiliation, partnership, sponsorship, or endorsement relationship with DeepSeek**. Names such as “DeepSeek” and “DeepSeek Harness” identify the compatibility target only. The project bundles no official source code; its independent implementation refers to publicly visible native visual and interaction behavior.
 
 DSH's Client plugin machinery, module table, React internals, DOM markers, and status semantics are not a frozen public API and may change in any update. The only tested scope is the version declared by the project. To the maximum extent permitted by applicable law, authors and contributors accept no liability for data loss, UI defects, session-state changes, or compatibility breakage. Review the code, back up important data, and try it in a controlled environment.
 
 Names in this README's illustration are fictional; it is not a real screenshot or real user data. Do not paste real session content, personal paths, access tokens, cookies, or attachments into issues, PRs, or discussions. Share only the minimum sanitized logs needed to reproduce a problem.
 
-The complete license terms are in [LICENSE](LICENSE) (MIT). See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
+The complete license terms are in [LICENSE](LICENSE) (MITNC-1.1, effective from v0.2.7; source-available, not OSI open source). See [SECURITY.md](SECURITY.md) for reporting vulnerabilities.
 
 ## License and references
 
-This project is licensed under the [MIT License](LICENSE). Third-party references and license notes are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+From **v0.2.7**, this project is licensed under the [MIT + No Capture License (MITNC-1.1)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE). Earlier releases (`0.2.1`–`0.2.6`) and previously published packages remain available under the MIT License; their grants are not retroactively changed, and existing tags and releases are left in place. MITNC-1.1 is a source-available license, not an OSI-approved open-source license; **“No Capture” is not a NonCommercial restriction**, and individuals, organizations, and commercial uses outside its defined Excluded Parties remain permitted. Third-party references and license notes are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Acknowledgements — used only for research and behavioral reference, not official partners and not endorsing this project: `feifandiv/dsh-unread-badge`, `zba0326/dsh-fold-panel-list`, `momoqiqi-qwq/dsh-session-top-new-plus`, `wunengbiao/dsh-plugin-chat`, and the publicly visible DeepSeek Harness client UI.
