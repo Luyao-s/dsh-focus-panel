@@ -1,5 +1,9 @@
 # Focus · dsh-focus-panel
 
+<!-- no-claude-badge:start -->
+[![Anthropic Claude: Opted Out](https://img.shields.io/badge/Anthropic_Claude-Opted_Out-dc2626.svg)](./CLAUDE.md)
+<!-- no-claude-badge:end -->
+
 <p align="center">
   <img src="assets/icon-180.png" width="112" height="112" alt="Focus icon：四角聚焦框、浅灰任务卡片与橙色关注点">
 </p>

@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "enabled": true,
+  "options": {
+    "mode": "soft",
+    "mitncVersion": "1.1"
+  },
+  "backup": {},
+  "updatedAt": "2026-12-27T03:19:40.960Z"
+}
