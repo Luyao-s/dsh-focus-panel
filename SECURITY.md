@@ -18,6 +18,6 @@ Do **not** include real session contents, personal paths, access tokens, cookies
 
 ## Compatibility and untrusted UI
 
-This is an unofficial project and not supported by DeepSeek. It has been tested on DSH `0.3.0-rc.4` and `0.3.0-rc.5` and depends on their client internals, including `window.__ModuleLoader__`, slot APIs, React/ReactDOM host modules, and `data-sidebar-*` markers. Other versions are unverified, and a DSH update can break Focus or change the expected DOM structure.
+This is an unofficial project and not supported by DeepSeek. It has been tested on DSH `0.3.0-rc.4`, `0.3.0-rc.5`, and `0.4.0-rc.1`, and depends on their client internals, including `window.__ModuleLoader__`, slot APIs, React/ReactDOM host modules, and `data-sidebar-*` markers. The plugin uses only the shared slot hooks and DOM markers that remain present across these versions; it deliberately does not inject the associated Session status service key that changed between 0.3 and 0.4. Other versions are unverified, and a DSH update can break Focus or change the expected DOM structure.
 
 If Focus does not appear after an upgrade, first check the DSH and plugin versions, then disable it and report the version and sanitized symptoms. Never attach your full profile, database, session logs, or credentials. For code review, the entry point is `client.js`; no install/build scripts are invoked by this package.

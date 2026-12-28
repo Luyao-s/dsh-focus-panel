@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## 0.2.8 — 2026-12-28
+
+- Added support for **DSH Desktop `0.4.0-rc.1`** while retaining compatibility with **`0.3.0-rc.4` and `0.3.0-rc.5`**. The manifest's `engines.dsh` is now `^0.3.0-rc.4 || ^0.4.0-rc.1`, so installation is accepted on both generations and remains restricted to the tested ranges.
+- Removed the unused Cordis dependency on the associated `uiSession.sessionStatus` service key. DSH 0.3 used the dotted key while 0.4 renamed the service to `uiSession:sessionStatus` (its property access remains `ctx.uiSession.sessionStatus`). Focus already reads status-only data through the slot standard prop `useSessionStatus`, so injecting that internal key was unnecessary; dropping it avoids pinning the client to either generation's spelling and preserves rc.4/rc.5 behavior.
+- Verified unchanged shared surfaces used by Focus on 0.4.0-rc.1: `shell.overlay` and keyed `plugins.bundle.config` slots and their standard hooks, `uiWorkspace.openSession`, context-menu trigger bindings, `StateDot`, and the `data-sidebar-scrollport` / `data-sidebar-workspace-header` / `data-sidebar-list-area` DOM markers. WorkspaceSnapshot retains `items[].sessionIds`, `items[].title` and `archivedSessionIds`; SessionSummary retains the fields used by the selector. No user-facing feature or visual redesign is included, and the MITNC-1.1 license + strict No-Claude guard policy are unchanged.
+
 ## 0.2.7 — 2026-12-27
 
 - Relicensed the project's own work from MIT to the **MIT + No Capture License (`MITNC-1.1`)**, effective with `0.2.7`. Earlier releases (`0.2.1`–`0.2.6`), their tags, and already-published packages remain under the MIT License; no historical grant is withdrawn or rewritten. `MITNC-1.1` is source-available (not OSI-approved open source) and “No Capture” is not a NonCommercial restriction. The `LICENSE` is the official `the-shop/mitnc` v1.1 text with this project's copyright holder substituted.

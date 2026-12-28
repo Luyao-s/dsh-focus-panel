@@ -1,6 +1,6 @@
 {
   "name": "dsh-focus-panel",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "private": true,
   "description": "Unofficial community plugin: a foldable, in-flow Focus panel for DeepSeek Harness that surfaces sessions needing attention and optionally recent tasks.",
   "keywords": [
@@ -70,6 +70,6 @@
     }
   },
   "engines": {
-    "dsh": "^0.3.0-rc.4"
+    "dsh": "^0.3.0-rc.4 || ^0.4.0-rc.1"
   }
 }

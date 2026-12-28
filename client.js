@@ -1624,7 +1624,12 @@ window.__ModuleLoader__.load({
           docsRow))
     }
 
-    const inject = ['slots', 'locale', 'uiWorkspace', 'uiSession', 'uiSession.sessionStatus', 'sessions']
+    // Read session status only through the slot's standard useSessionStatus
+    // prop. Do not inject the associated sessionStatus service key here:
+    // DSH 0.3.0-rc.4/rc.5 name it "uiSession.sessionStatus", while 0.4 names
+    // it "uiSession:sessionStatus". Omitting that unused dependency keeps the
+    // same client compatible with both service-key generations.
+    const inject = ['slots', 'locale', 'uiWorkspace', 'uiSession', 'sessions']
 
     function apply(ctx) {
       ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }), 'dsh-focus: dictionaries')

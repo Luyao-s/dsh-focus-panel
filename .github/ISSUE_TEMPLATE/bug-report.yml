@@ -11,8 +11,8 @@ body:
     id: dsh-version
     attributes:
       label: DSH Desktop version
-      description: The version shown by DSH Help/About, for example 0.3.0-rc.5.
-      placeholder: "0.3.0-rc.5"
+      description: The version shown by DSH Help/About, for example 0.4.0-rc.1.
+      placeholder: "0.4.0-rc.1"
     validations:
       required: true
   - type: input
@@ -20,7 +20,7 @@ body:
     attributes:
       label: Focus version
       description: The version shown on the Focus plugin details page or in package.json.
-      placeholder: "0.2.7"
+      placeholder: "0.2.8"
     validations:
       required: true
   - type: dropdown
